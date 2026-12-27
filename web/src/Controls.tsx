@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode, type FormEvent, type CSSProperties } from 'react'
 import { ArrowDownToLine, Bookmark, ChevronRight, CirclePlus, Ellipsis, GitBranch, GitFork, GitPullRequestArrow, Pause, Play, RotateCcw, SlidersHorizontal, Square, X, Waypoints, Database, Boxes, Split, Gauge, Route, Copy } from 'lucide-react'
 import { type Branch, type Frame } from './reducer'
-import { replay, useStore, type Command } from './store'
+import { hosted, replay, replayLink, useStore, type Command } from './store'
 import { color, num, pretty } from './ui'
 
 export function Dialog({name,close,children}:{name:string;close:()=>void;children:ReactNode}) {
@@ -140,7 +140,7 @@ export function Rail({frame,current,owners,pick,open,collapse,n,setN}:{frame:Fra
   return <aside className="rail" aria-label="Session controls">
     <header><h2>Sessions <span className="badge">{items.length}</span></h2>
       <div className="row">
-        <button aria-label="Load bundled example" title="Load bundled example" className="icon" disabled={!!locked} onClick={()=>open('prefill')}><CirclePlus/></button>
+        {!hosted&&<button aria-label="Load bundled example" title="Load bundled example" className="icon" disabled={!!locked} onClick={()=>open('prefill')}><CirclePlus/></button>}
         {collapse}
       </div>
     </header>
@@ -157,9 +157,15 @@ export function Rail({frame,current,owners,pick,open,collapse,n,setN}:{frame:Fra
           <span className={'phase '+item.phase}>{item.phase==='checkpoint'?'Saved':pretty(item.phase)}</span>
         </button>
       })}
-      {!items.length && <p>No sessions yet. Load the bundled example to allocate the first pages.</p>}
+      {!items.length && <p>{hosted?'No sessions at this event. Play the trace or choose a highlight.':'No sessions yet. Load the bundled example to allocate the first pages.'}</p>}
     </nav>
-    {b && <section className="branch-tools" key={b.id}>
+    {hosted?<section className="highlights" aria-label="Replay highlights">
+      <h3>Replay highlights</h3>
+      <small>{frame.config.backend==='cuda'?'Recorded on an RTX 3060. Drag to orbit or click a tile to see its owners.':'CPU fixture. Step through the timeline to see pages split and move.'}</small>
+      <a href={replayLink('scene=shared')}><Boxes/>Shared prefix<ChevronRight/></a>
+      <a href={replayLink('scene=copy')}><Split/>Copy on write<ChevronRight/></a>
+      <a href={replayLink('scene=spill')}><ArrowDownToLine/>Spill to RAM<ChevronRight/></a>
+    </section>:b && <section className="branch-tools" key={b.id}>
       <header><h3 title={b.task}><GitPullRequestArrow/><span>{b.task || b.id}</span></h3>
         <button disabled={!!locked} className="icon" title="More branch actions" aria-label="More branch actions" onClick={()=>open('more')}><Ellipsis/></button></header>
       <details ref={output}><summary><ChevronRight/>Output <span>{num(b.generated)} tokens</span></summary>
@@ -177,6 +183,6 @@ export function Rail({frame,current,owners,pick,open,collapse,n,setN}:{frame:Fra
       </div>
       {!!(explanation||!inputValid) && <small className="lock-note">{explanation||'Enter 1–512 whole tokens.'}</small>}
     </section>}
-    <button className="quota" disabled={!!locked} onClick={()=>open('quota')}><SlidersHorizontal/>Engine settings<span>{num(frame.event.metrics.quota)} pages</span></button>
+    {!hosted&&<button className="quota" disabled={!!locked} onClick={()=>open('quota')}><SlidersHorizontal/>Engine settings<span>{num(frame.event.metrics.quota)} pages</span></button>}
   </aside>
 }

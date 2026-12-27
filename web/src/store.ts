@@ -6,9 +6,13 @@ import { record, at, type Frame, type Recording, type Event } from './reducer'
 
 const validate = new Ajv({strict:false}).compile<Event>(schema)
 const params = new URLSearchParams(location.search)
-export const replay = params.has('trace')
-export const traceUrl = params.get('trace')==='cuda' ? cudaTrace : '/demo.jsonl'
+export const hosted = import.meta.env.MODE === 'pages'
+export const replay = hosted || params.has('trace')
+export const scene = hosted ? params.get('scene') : null
+const fixture = scene==='copy' || scene==='spill' || (!scene && params.has('trace') && params.get('trace')!=='cuda')
+export const traceUrl = fixture ? import.meta.env.BASE_URL+'demo.jsonl' : cudaTrace
 export const fallback = params.has('2d')
+export const replayLink = (query:string) => '?'+query+(fallback?'&2d=1':'')
 export type Command = {
   action:string
   id?:string
@@ -107,7 +111,13 @@ export function connect() {
     fetch(traceUrl,{cache:'no-store'}).then(async res=>{
       if(!res.ok) throw Error('Could not open the selected recording')
       const events=(await res.text()).trim().split(/\r?\n/).map(s=>JSON.parse(s))
-      if(!stopped) ingest(events,true)
+      if(stopped) return
+      ingest(events,true)
+      if(scene==='copy'||scene==='spill') {
+        const index=useStore.getState().history!.events.findIndex(e=>
+          scene==='copy' ? e.type==='copy' : e.type==='transfer_end' && e.dst?.startsWith('h'))
+        if(index>=0) useStore.getState().seek(index)
+      }
     }).catch(fail)
   } else {
     let attempts=0

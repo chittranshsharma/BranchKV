@@ -1,6 +1,10 @@
 # Using the inspector
 
-Run `npm ci` and `npm run demo` in `web/` with Node 24 to explore both recordings. The viewer builds and opens on the final event. Use the header to switch recordings.
+Open the [interactive demo](https://chittranshsharma.github.io/BranchKV/) in a browser. Drag the map, select a tile, or press Play to start over. **Replay highlights** in the sessions panel opens the [shared prefix](https://chittranshsharma.github.io/BranchKV/?scene=shared), [first copy](https://chittranshsharma.github.io/BranchKV/?scene=copy) or [first spill](https://chittranshsharma.github.io/BranchKV/?scene=spill). Use the header to switch recordings. On a phone, tap the session name at the top left to see the highlights.
+
+To run the recordings locally, use Node 24 and run `npm ci` and `npm run demo` in `web/`. Both versions open on the final event by default. The live engine controls below require [local inference](setup.md).
+
+The [Pages workflow](../.github/workflows/pages.yml) builds a separate static viewer after relevant changes on main. It checks Chromium under the repository subpath before deploying only `web/pages-dist/`. To reproduce those checks from `web/`, run `npm run build:pages`, `npx playwright install chromium` and `npm run test:pages`. Set `PAGES_TEST_URL` to the published URL including the trailing slash to test the deployed version.
 
 | Recording | What to look for |
 |---|---|

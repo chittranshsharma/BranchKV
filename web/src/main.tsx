@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, ty
 import { createRoot } from 'react-dom/client'
 import { Box, Camera, ChevronDown, CircleAlert, CircleCheck, Cpu, Crosshair, Download, Filter, Focus, GitBranch, Keyboard, ListTree, Minus, PanelLeftClose, PanelLeftOpen, Plus, RotateCcw, Route, Search, Table, Undo2, X } from 'lucide-react'
 import { inPool, slot, type Frame, type Recording } from './reducer'
-import { connect, fallback, replay, traceUrl, useStore } from './store'
+import { connect, fallback, hosted, replay, replayLink, scene, traceUrl, useStore } from './store'
 import { bytes, download, kind, num, pretty } from './ui'
 import { CommandDialog, Dialog, presets, Presets, Rail } from './Controls'
 import { Flat, Graph, Hover, Inspector, Table as PageTable } from './Panels'
@@ -27,7 +27,7 @@ class Guard extends Component<{children:ReactNode;fail:()=>void}> {
   render(){return this.props.children}
 }
 function Logo(){
-  return <strong className="brand"><img src="/mark.svg" alt="" width="26" height="26"/>BranchKV</strong>
+  return <strong className="brand"><img src={import.meta.env.BASE_URL+'mark.svg'} alt="" width="26" height="26"/>BranchKV</strong>
 }
 
 function Help({close}:{close:()=>void}){
@@ -39,7 +39,7 @@ function Help({close}:{close:()=>void}){
   return <Dialog name="Keyboard shortcuts" close={close}>
     <p>Drag to orbit, right-drag to pan and scroll to zoom. Use the page table to inspect any slot with a keyboard.</p>
     <dl>{actions.map(([label,key])=><div key={key}><dt>{label}</dt><dd><kbd>{key}</kbd></dd></div>)}</dl>
-    <p>Play and step through recorded events without sending engine commands. Return to live to edit sessions.</p>
+    <p>Play and step through recorded events without sending engine commands. {hosted?'Use the session panel to jump to a highlight.':'Return to live to edit sessions.'}</p>
   </Dialog>
 }
 
@@ -66,7 +66,7 @@ function Header({frame,open}:{frame:Frame;open:(s:string)=>void}){
     <div className="hardware" title={model+' / '+backend}><Cpu/><span>{model}</span><span>{backend==='fixture'?'CPU':'CUDA'} {direct?'Triton':'Gather'}</span></div>
     <div className="source">
       <span className="mode">{replay?'Trace':'Live'}{backend==='fixture'?' · Fixture':replay?' · CUDA':''}</span>
-      {replay ? <a className="switch-trace" href={backend==='cuda'?'?trace=1':'?trace=cuda'}
+      {replay ? <a className="switch-trace" href={replayLink(backend==='cuda'?'trace=1':'trace=cuda')}
         aria-label={backend==='cuda'?'Open fixture recording':'Open CUDA recording'}
         title="Switch recording">{backend==='cuda'?'Fixture':'CUDA'} ↗</a>
         : <span className={'connection '+connection}><i/>{connection}</span>}
@@ -77,7 +77,8 @@ function Header({frame,open}:{frame:Frame;open:(s:string)=>void}){
       <span className="bar"><i style={{width:(available?(1-free_bytes/total_bytes)*100:0)+'%'}}/></span>
     </div>
     <div className="head-actions">
-      <button className="guide-trigger" aria-label="Guided experiments" title="Guided experiments" onClick={()=>open('guides')}><Route/><span>Experiments</span><ChevronDown/></button>
+      {hosted?<a className="source-link" href="https://github.com/chittranshsharma/BranchKV" aria-label="BranchKV on GitHub" title="BranchKV on GitHub"><GitBranch/><span>GitHub ↗</span></a>:
+        <button className="guide-trigger" aria-label="Guided experiments" title="Guided experiments" onClick={()=>open('guides')}><Route/><span>Experiments</span><ChevronDown/></button>}
       <button className="icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={()=>open('help')}><Keyboard/></button>
       <button className="icon" disabled={saving} aria-label="Screenshot" title="Save screenshot without generated text" onClick={screenshot}><Camera/></button>
       <button className="icon" title="Download redacted trace" aria-label="Download trace" onClick={()=>download(replay?traceUrl:'/api/trace','branchkv.jsonl')}><Download/></button>
@@ -99,10 +100,10 @@ function View({frame,h}:{frame:Frame;h:Recording}) {
   const [guide,setGuide]=useState('')
   const [filter,setFilter]=useState('All')
   const [hint,setHint]=useState<{key:string;x:number;y:number}>()
-  const [pin,setPin]=useState<string>()
+  const [pin,setPin]=useState<string|undefined>(scene==='shared'?'g0':scene?frame.event.dst:undefined)
   const [focus,setFocus]=useState<string>()
   const [webgl,setWebgl]=useState(supported)
-  const [cmd,setCmd]=useState<CameraCommand>({op:'Isometric'})
+  const [cmd,setCmd]=useState<CameraCommand>({op:scene==='copy'?'Fit':'Isometric'})
   const jump=useRef<HTMLInputElement>(null)
   const current=(focus&&frame.branches.get(focus))||frame.branches.values().next().value
   const c=frame.config

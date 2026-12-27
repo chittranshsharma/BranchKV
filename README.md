@@ -5,20 +5,25 @@
 </p>
 <p align="center">
   <a href="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml"><img alt="CPU checks" src="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml/badge.svg?branch=main"></a>
-  &nbsp; <a href="#replay-the-run">Quick demo</a>
+  &nbsp; <strong><a href="https://chittranshsharma.github.io/BranchKV/">▶ Open live 3D demo</a></strong>
   &nbsp; · &nbsp; <a href="#run-live-inference">Live inference</a>
   &nbsp; · &nbsp; <a href="docs/architecture.md">Architecture</a>
   &nbsp; · &nbsp; <a href="docs/kernel.md">Triton kernel</a>
   &nbsp; · &nbsp; <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
-[![BranchKV live on an RTX 3060. A cyan bank of 512 pages is shared by the root and eight Qwen coding tasks. Eight colored tails occupy 32 private pages.](artifacts/ui/cuda.png)](artifacts/ui/cuda.png)
+[![Open the interactive 3D demo. A cyan bank of 512 pages is shared by the root and eight Qwen coding tasks. Eight colored tails occupy 32 private pages.](artifacts/ui/cuda.png)](https://chittranshsharma.github.io/BranchKV/)
 
 **What you're looking at** · Qwen2.5-Coder read an 8,192-token repository context once. Eight branches then tackled different tasks, from writing tests to reviewing the code. Each generated 32 tokens. The cyan tiles hold the shared context. The colored strip holds the instructions and answers. [Run manifest](artifacts/live-cuda.json) · [333 events](artifacts/live-cuda.jsonl)
 
 ## Replay the run
 
-Install **Node.js 24**. The viewer runs locally without Python, model weights or a GPU.
+**[Launch the 3D inspector in your browser](https://chittranshsharma.github.io/BranchKV/)**. No install or sign-in required. Drag to orbit, click a tile to see its owners, or press **Play** to replay the recorded RTX 3060 run. The public demo runs entirely in your browser. [Live generation](#run-live-inference) runs locally.
+
+Jump to a recorded event · [Nine owners, one page](https://chittranshsharma.github.io/BranchKV/?scene=shared) · [Copy on write](https://chittranshsharma.github.io/BranchKV/?scene=copy) · [Spill to RAM](https://chittranshsharma.github.io/BranchKV/?scene=spill) · [2D fallback](https://chittranshsharma.github.io/BranchKV/?2d=1)
+
+<details>
+<summary>Run the recordings locally with Node.js 24</summary>
 
 ```bash
 git clone https://github.com/chittranshsharma/BranchKV.git
@@ -29,11 +34,13 @@ npm run demo
 
 Open [the CUDA recording](http://127.0.0.1:5173/?trace=cuda) if the browser doesn't launch. Press **/**, enter `g0` and press **Enter**. All nine owners point to one page. Click **tests** in the session tree to isolate its continuation. The gauges show the recorded RTX 3060.
 
+</details>
+
 ### Watch two writes split one page
 
 Switch to **Fixture** in the header. At event **8**, two children share a 31-token history with their parent and a saved checkpoint. Only 15 positions in the last page are valid. Step to **10** and **13** to watch each child copy those 15 positions before writing its own token.
 
-[![Fixture replay showing the shared tail g1 splitting into private pages g2 and g3](docs/copy-on-write.gif)](docs/viewer.md)
+[![Fixture replay showing the shared tail g1 splitting into private pages g2 and g3](docs/copy-on-write.gif)](https://chittranshsharma.github.io/BranchKV/?scene=copy)
 
 The checkpoint still owns the original tail. At event **30**, inspect `h0` to follow a page into host RAM. [Viewer controls](docs/viewer.md) · [Static frame](artifacts/ui/copy.png) · [60-second walkthrough](docs/demo.md)
 

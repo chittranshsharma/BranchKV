@@ -1,0 +1,45 @@
+import { test, expect } from '@playwright/test'
+import { button, inspector, sharedTile, timeline } from './inspector'
+
+test('public demo loads at a project subpath and explores both recordings without an engine', async ({page,baseURL}) => {
+  const failures:string[]=[]
+  page.on('pageerror', error => failures.push(error.message))
+  page.on('websocket', socket => failures.push(socket.url()))
+  page.on('response', res => {
+    if (res.status() >= 400 || !res.url().startsWith(baseURL!) || res.url().includes('/api/')) failures.push(res.url())
+  })
+  await page.goto('./')
+  await expect(page.locator('.mode')).toHaveText('Trace · CUDA')
+  await expect(page.locator('.brand img')).toHaveJSProperty('naturalWidth',36)
+  await sharedTile(page)
+  await expect(button(page,'Generate')).toHaveCount(0)
+  await page.getByRole('link',{name:'Shared prefix'}).click()
+  await expect(inspector(page)).toContainText('Owners 9')
+  await page.getByRole('link',{name:'Copy on write'}).click()
+  await expect(timeline(page)).toHaveValue('10')
+  await expect(inspector(page)).toContainText('Copied 15 valid tokens from g1')
+  await page.getByRole('link',{name:'Spill to RAM'}).click()
+  await expect(timeline(page)).toHaveValue('30')
+  await expect(inspector(page)).toContainText('g0 → h0')
+  await page.getByRole('link',{name:'Open CUDA recording'}).click()
+  await expect(timeline(page)).toHaveValue('332')
+  await button(page,'Play trace').click()
+  await expect(button(page,'Pause trace')).toBeVisible()
+  await button(page,'Pause trace').click()
+  expect(failures).toEqual([])
+})
+
+test('phone layout can switch traces and open a recorded copy on the 2D fallback', async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('./?2d=1')
+  await expect(page.getByLabel('2D memory map')).toBeVisible()
+  await expect(page.getByRole('link',{name:'Open fixture recording'})).toBeInViewport()
+  await button(page,'Open sessions').click()
+  await page.getByRole('link',{name:'Copy on write'}).click()
+  await expect(page.getByLabel('2D memory map')).toBeVisible()
+  await expect(inspector(page)).toBeInViewport()
+  await expect(inspector(page)).toContainText('Page g2')
+  await button(page,'Close inspector').click()
+  await expect(timeline(page)).toHaveValue('10')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+})

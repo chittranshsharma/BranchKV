@@ -78,6 +78,16 @@ main {height:100dvh;min-height:490px;display:flex;flex-direction:column;overflow
 .bar {grid-column:1/-1;height:4px;border-radius:2px;overflow:hidden;background:#303c48}
 .bar i {display:block;height:100%;background:var(--accent)}
 .head-actions {gap:4px}
+.source-link,.highlights a {display:flex;align-items:center;gap:9px;min-height:32px;padding:0 10px;text-decoration:none;border-radius:6px}
+.source-link {border:1px solid var(--border);margin-right:6px}
+.highlights {border-top:1px solid var(--border);padding:14px var(--pad);display:grid;gap:5px;max-height:64%;overflow:auto}
+.highlights small {margin-bottom:5px}
+.highlights a {background:var(--high);color:#e0eaf4}
+.highlights a svg:first-child {color:var(--accent)}
+.highlights a:nth-of-type(2) svg:first-child {color:#f593d1}
+.highlights a:nth-of-type(3) svg:first-child {color:#ffc46b}
+.highlights a svg:last-child {margin-left:auto;color:var(--muted);width:13px}
+.source-link:hover,.highlights a:hover {background:#283644;color:#fff}
 .head-actions .guide-trigger {margin-right:6px}
 .head-actions .guide-trigger svg:last-child {width:13px}
 .error {position:absolute;right:10px;top:50px;color:var(--danger);z-index:15}
@@ -308,6 +318,8 @@ dialog::backdrop {background:#05090eb5;backdrop-filter:blur(3px)}
   .primary-actions {margin-top:8px}
 }
 @media (max-width:1150px) {
+  .source-link {padding:0 6px;margin:0}
+  .source-link span {display:none}
   .hardware span:last-child,.head-actions .guide-trigger span,.guide-trigger svg:last-child,.markers code {display:none}
   .top {gap:12px}
   .view-set button {padding:0 8px}

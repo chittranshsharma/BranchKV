@@ -1,0 +1,237 @@
+{
+  "suite": "smoke",
+  "backend": "fixture",
+  "build_sha256": "32bb8324440569b970bc2bb4a129d449c43dcc803f20a2f0e15b6d3db66257a3",
+  "command": "python -m branchkv benchmark --suite smoke --backend fixture",
+  "model": "Qwen2 byte fixture",
+  "revision": "seed-4242",
+  "dtype": "torch.float32",
+  "layers": 2,
+  "kv_heads": 2,
+  "head_dim": 16,
+  "bytes_per_token": 512,
+  "page_size": 16,
+  "model_memory": {},
+  "gpu": null,
+  "python": "3.11.15",
+  "torch": "2.7.1+cu126",
+  "cuda_build": "12.6",
+  "transformers": "4.53.3",
+  "threads": 2,
+  "seed": 6413,
+  "vocab_size": 256,
+  "eos": [],
+  "streams": "Python random.Random(6413 + index). First raw ID is index. Fill to length with randrange(vocab_size), discarding EOS. No template or BOS. Common prefix and viewer use 1. Distinct prefixes start at 1 by branch. Forced suffixes start at 32 by branch. Pressure roots a..d use 1..4, x forks a, resumed suffixes use 32 and 33. Correctness filler uses 2.",
+  "policy": "LRU except pressure. Hint delay=1, children=1, age=0 or stale 32. FIFO queue.",
+  "limits_max_mean_relative_l2": [
+    2e-05,
+    2e-06,
+    2e-05
+  ],
+  "manifest": [
+    {
+      "root": 31,
+      "steps": 2,
+      "path": "gather"
+    }
+  ],
+  "skipped": [
+    {
+      "path": "triton",
+      "reason": "The CPU fixture cannot exercise CUDA kernels."
+    }
+  ],
+  "rows": [
+    {
+      "case": "gather 31",
+      "root": 31,
+      "steps": 2,
+      "path": "gather",
+      "trial": 0,
+      "status": "ok",
+      "positions": [
+        {
+          "branch": "root",
+          "n": 31,
+          "finite": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              61,
+              1.0380300283432007
+            ],
+            [
+              45,
+              0.4610632658004761
+            ]
+          ],
+          "dense_margin": 0.5769667625427246,
+          "paged_top2": [
+            [
+              61,
+              1.0380300283432007
+            ],
+            [
+              45,
+              0.4610632658004761
+            ]
+          ],
+          "paged_margin": 0.5769667625427246
+        },
+        {
+          "branch": "a",
+          "n": 32,
+          "finite": true,
+          "max_abs": 7.450580596923828e-08,
+          "mean_abs": 1.845546648837626e-08,
+          "relative_l2": 1.4833749162335153e-07,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              32,
+              1.0305335521697998
+            ],
+            [
+              249,
+              0.4909249544143677
+            ]
+          ],
+          "dense_margin": 0.5396085977554321,
+          "paged_top2": [
+            [
+              32,
+              1.0305335521697998
+            ],
+            [
+              249,
+              0.4909249544143677
+            ]
+          ],
+          "paged_margin": 0.5396085977554321
+        },
+        {
+          "branch": "b",
+          "n": 32,
+          "finite": true,
+          "max_abs": 1.1920928955078125e-07,
+          "mean_abs": 2.0329025574028492e-08,
+          "relative_l2": 1.5176372869518673e-07,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              33,
+              1.113775372505188
+            ],
+            [
+              169,
+              0.41006800532341003
+            ]
+          ],
+          "dense_margin": 0.7037073373794556,
+          "paged_top2": [
+            [
+              33,
+              1.1137754917144775
+            ],
+            [
+              169,
+              0.41006797552108765
+            ]
+          ],
+          "paged_margin": 0.7037075161933899
+        },
+        {
+          "branch": "a",
+          "n": 33,
+          "finite": true,
+          "max_abs": 6.705522537231445e-08,
+          "mean_abs": 1.701118890196085e-08,
+          "relative_l2": 1.3036886059580866e-07,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              138,
+              1.245769739151001
+            ],
+            [
+              148,
+              0.4101784825325012
+            ]
+          ],
+          "dense_margin": 0.8355912566184998,
+          "paged_top2": [
+            [
+              138,
+              1.245769739151001
+            ],
+            [
+              148,
+              0.4101784825325012
+            ]
+          ],
+          "paged_margin": 0.8355912566184998
+        },
+        {
+          "branch": "b",
+          "n": 33,
+          "finite": true,
+          "max_abs": 8.940696716308594e-08,
+          "mean_abs": 1.8550053937360644e-08,
+          "relative_l2": 1.5193799640655925e-07,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              190,
+              1.131779670715332
+            ],
+            [
+              150,
+              0.41573601961135864
+            ]
+          ],
+          "dense_margin": 0.7160436511039734,
+          "paged_top2": [
+            [
+              190,
+              1.131779670715332
+            ],
+            [
+              150,
+              0.41573601961135864
+            ]
+          ],
+          "paged_margin": 0.7160436511039734
+        }
+      ],
+      "max_abs": 1.1920928955078125e-07,
+      "top1_disagreements": 0,
+      "within_tolerance": true,
+      "greedy_expected": [
+        61,
+        61
+      ],
+      "greedy_dense_margins": [
+        0.5769667625427246,
+        0.575261652469635
+      ],
+      "greedy_actual": [
+        61,
+        61
+      ],
+      "greedy_equal": true,
+      "restored_bytes": 16384,
+      "first_page_exact": true,
+      "released_pages_left": 0
+    }
+  ],
+  "status": "ok",
+  "trace": "gather 31"
+}

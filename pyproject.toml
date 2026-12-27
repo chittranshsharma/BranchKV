@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "branchkv"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch==2.7.1",
+    "transformers==4.53.3",
+    "safetensors==0.5.3",
+    "fastapi==0.116.1",
+    "uvicorn[standard]==0.35.0",
+    "psutil==7.0.0",
+    "accelerate==1.9.0",
+    "numpy==2.2.6",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.1","hypothesis==6.136.2","httpx==0.28.1","ruff==0.12.5","jsonschema==4.25.0"]
+
+[tool.setuptools.packages.find]
+include = ["branchkv*"]
+
+[tool.setuptools.package-data]
+branchkv = ["example/*"]
+
+[tool.pytest.ini_options]
+markers = ["cuda: tests requiring CUDA","gpu: tests requiring CUDA","model: tests requiring pinned weights"]
+[tool.ruff]
+line-length = 110
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]

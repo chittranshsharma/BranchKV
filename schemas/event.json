@@ -1,0 +1,306 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "BranchKV v1 structural event",
+  "type": "object",
+  "properties": {
+    "v": {
+      "const": 1
+    },
+    "run": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string"
+    },
+    "op": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    },
+    "policy": {
+      "type": "string"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "ms": {
+      "type": "number"
+    },
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "gen": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "valid": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "owners": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "state": {
+            "enum": [
+              "free",
+              "in",
+              "out",
+              "resident"
+            ]
+          }
+        },
+        "required": [
+          "key",
+          "last",
+          "reason",
+          "gen",
+          "start",
+          "valid",
+          "owners",
+          "state"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "branches": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "parent": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "generated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "color": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "task",
+          "phase",
+          "parent",
+          "length",
+          "generated",
+          "color",
+          "pages"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "unique_bytes": {
+          "type": "number"
+        },
+        "independent_bytes": {
+          "type": "number"
+        },
+        "occupied": {
+          "type": "number"
+        },
+        "pool_bytes": {
+          "type": "number"
+        },
+        "transfer_bytes": {
+          "type": "number"
+        },
+        "wait_ms": {
+          "type": "number"
+        },
+        "quota": {
+          "type": "number"
+        },
+        "cancellations": {
+          "type": "number"
+        },
+        "reused_tokens": {
+          "type": "number"
+        },
+        "ttft_ms": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "free_bytes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "total_bytes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "allocated_bytes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "reserved_bytes": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "unique_bytes",
+        "independent_bytes",
+        "occupied",
+        "pool_bytes",
+        "transfer_bytes",
+        "wait_ms",
+        "quota",
+        "cancellations",
+        "reused_tokens",
+        "ttft_ms",
+        "free_bytes",
+        "total_bytes",
+        "allocated_bytes",
+        "reserved_bytes"
+      ],
+      "additionalProperties": true
+    },
+    "config": {
+      "type": "object",
+      "properties": {
+        "backend": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "host_capacity": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "page_size": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bytes_per_token": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "direct": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "backend",
+        "model",
+        "capacity",
+        "host_capacity",
+        "page_size",
+        "bytes_per_token",
+        "direct"
+      ],
+      "additionalProperties": true
+    },
+    "id": {
+      "type": "string"
+    },
+    "src": {
+      "type": "string"
+    },
+    "dst": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string"
+    },
+    "bytes": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "required": [
+    "v",
+    "run",
+    "type",
+    "op",
+    "reason",
+    "policy",
+    "seq",
+    "ms",
+    "pages",
+    "branches",
+    "removed",
+    "metrics"
+  ],
+  "additionalProperties": false,
+  "if": {
+    "properties": {
+      "type": {
+        "const": "snapshot"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "config"
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "os": "Ubuntu 26.04 LTS",
+  "kernel": "6.6.114.1-microsoft-standard-WSL2",
+  "venv": true,
+  "python": "3.11.15",
+  "free_disk_bytes": 23198150656,
+  "available_ram_bytes": 15712464896,
+  "torch": "2.7.1+cu126",
+  "transformers": "4.53.3",
+  "torch_cuda": "12.6",
+  "cuda": true,
+  "kernel_smoke": {
+    "passed": true,
+    "max_abs": 0.00022977590560913086
+  },
+  "triton": "3.3.1",
+  "triton_candidate": true,
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "capability": [
+    8,
+    6
+  ],
+  "free_bytes": 11783897088,
+  "total_bytes": 12884377600,
+  "bf16": true,
+  "cuda_math": true
+}

@@ -1,0 +1,438 @@
+{
+  "suite": "smoke",
+  "backend": "cuda",
+  "build_sha256": "1ea98fae46133c799717014fca20f09428556993e01d315aaf94abcd358ede1f",
+  "command": "python -m branchkv benchmark --suite smoke --backend cuda",
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a",
+  "dtype": "torch.bfloat16",
+  "layers": 28,
+  "kv_heads": 2,
+  "head_dim": 128,
+  "bytes_per_token": 28672,
+  "page_size": 16,
+  "model_memory": {
+    "total_bytes": 12884377600,
+    "free_before_load_bytes": 11783897088,
+    "model_bytes": 3087429120,
+    "free_after_load_bytes": 8170504192,
+    "transient_peak_bytes": 26616320,
+    "free_after_warmup_bytes": 8126464000,
+    "allocated_after_warmup_bytes": 3095948800,
+    "reserved_after_warmup_bytes": 3621781504
+  },
+  "gpu": "NVIDIA GeForce RTX 3060",
+  "python": "3.11.15",
+  "torch": "2.7.1+cu126",
+  "cuda_build": "12.6",
+  "transformers": "4.53.3",
+  "threads": 2,
+  "seed": 6413,
+  "vocab_size": 151936,
+  "eos": [
+    151643,
+    151645
+  ],
+  "streams": "Python random.Random(6413 + index). First raw ID is index. Fill to length with randrange(vocab_size), discarding EOS. No template or BOS. Common prefix and viewer use 1. Distinct prefixes start at 1 by branch. Forced suffixes start at 32 by branch. Pressure roots a..d use 1..4, x forks a, resumed suffixes use 32 and 33. Correctness filler uses 2.",
+  "policy": "LRU except pressure. Hint delay=1, children=1, age=0 or stale 32. FIFO queue.",
+  "limits_max_mean_relative_l2": [
+    1.5,
+    0.16,
+    0.08
+  ],
+  "manifest": [
+    {
+      "root": 31,
+      "steps": 2,
+      "path": "gather"
+    },
+    {
+      "root": 31,
+      "steps": 2,
+      "path": "triton"
+    }
+  ],
+  "skipped": [],
+  "rows": [
+    {
+      "case": "gather 31",
+      "root": 31,
+      "steps": 2,
+      "path": "gather",
+      "trial": 0,
+      "status": "ok",
+      "positions": [
+        {
+          "branch": "root",
+          "n": 31,
+          "finite": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              21660,
+              5.3125
+            ],
+            [
+              25770,
+              5.0625
+            ]
+          ],
+          "dense_margin": 0.25,
+          "paged_top2": [
+            [
+              21660,
+              5.3125
+            ],
+            [
+              25770,
+              5.0625
+            ]
+          ],
+          "paged_margin": 0.25
+        },
+        {
+          "branch": "a",
+          "n": 32,
+          "finite": true,
+          "max_abs": 0.125,
+          "mean_abs": 0.01788908801972866,
+          "relative_l2": 0.006709054112434387,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              324,
+              5.4375
+            ],
+            [
+              13,
+              4.375
+            ]
+          ],
+          "dense_margin": 1.0625,
+          "paged_top2": [
+            [
+              324,
+              5.40625
+            ],
+            [
+              13,
+              4.40625
+            ]
+          ],
+          "paged_margin": 1.0
+        },
+        {
+          "branch": "b",
+          "n": 32,
+          "finite": true,
+          "max_abs": 0.1015625,
+          "mean_abs": 0.01944827102124691,
+          "relative_l2": 0.008559555746614933,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              32612,
+              7.09375
+            ],
+            [
+              585,
+              6.125
+            ]
+          ],
+          "dense_margin": 0.96875,
+          "paged_top2": [
+            [
+              32612,
+              7.125
+            ],
+            [
+              585,
+              6.15625
+            ]
+          ],
+          "paged_margin": 0.96875
+        },
+        {
+          "branch": "a",
+          "n": 33,
+          "finite": true,
+          "max_abs": 0.1875,
+          "mean_abs": 0.035366661846637726,
+          "relative_l2": 0.012888134457170963,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              29269,
+              8.4375
+            ],
+            [
+              53826,
+              6.8125
+            ]
+          ],
+          "dense_margin": 1.625,
+          "paged_top2": [
+            [
+              29269,
+              8.375
+            ],
+            [
+              53826,
+              6.75
+            ]
+          ],
+          "paged_margin": 1.625
+        },
+        {
+          "branch": "b",
+          "n": 33,
+          "finite": true,
+          "max_abs": 0.125,
+          "mean_abs": 0.01620163396000862,
+          "relative_l2": 0.007246923632919788,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              2857,
+              5.53125
+            ],
+            [
+              1,
+              5.28125
+            ]
+          ],
+          "dense_margin": 0.25,
+          "paged_top2": [
+            [
+              2857,
+              5.53125
+            ],
+            [
+              271,
+              5.28125
+            ]
+          ],
+          "paged_margin": 0.25
+        }
+      ],
+      "max_abs": 0.1875,
+      "top1_disagreements": 0,
+      "within_tolerance": true,
+      "greedy_expected": [
+        21660,
+        36723
+      ],
+      "greedy_dense_margins": [
+        0.25,
+        0.09375
+      ],
+      "greedy_actual": [
+        21660,
+        36723
+      ],
+      "greedy_equal": true,
+      "restored_bytes": 917504,
+      "first_page_exact": true,
+      "released_pages_left": 0
+    },
+    {
+      "case": "triton 31",
+      "root": 31,
+      "steps": 2,
+      "path": "triton",
+      "trial": 0,
+      "status": "ok",
+      "positions": [
+        {
+          "branch": "root",
+          "n": 31,
+          "finite": true,
+          "max_abs": 0.0,
+          "mean_abs": 0.0,
+          "relative_l2": 0.0,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              21660,
+              5.3125
+            ],
+            [
+              25770,
+              5.0625
+            ]
+          ],
+          "dense_margin": 0.25,
+          "paged_top2": [
+            [
+              21660,
+              5.3125
+            ],
+            [
+              25770,
+              5.0625
+            ]
+          ],
+          "paged_margin": 0.25
+        },
+        {
+          "branch": "a",
+          "n": 32,
+          "finite": true,
+          "max_abs": 0.09375,
+          "mean_abs": 0.014490342698991299,
+          "relative_l2": 0.005815213546156883,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              324,
+              5.4375
+            ],
+            [
+              13,
+              4.375
+            ]
+          ],
+          "dense_margin": 1.0625,
+          "paged_top2": [
+            [
+              324,
+              5.40625
+            ],
+            [
+              13,
+              4.3125
+            ]
+          ],
+          "paged_margin": 1.09375
+        },
+        {
+          "branch": "b",
+          "n": 32,
+          "finite": true,
+          "max_abs": 0.125,
+          "mean_abs": 0.018983876332640648,
+          "relative_l2": 0.00844203494489193,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              32612,
+              7.09375
+            ],
+            [
+              585,
+              6.125
+            ]
+          ],
+          "dense_margin": 0.96875,
+          "paged_top2": [
+            [
+              32612,
+              7.125
+            ],
+            [
+              585,
+              6.15625
+            ]
+          ],
+          "paged_margin": 0.96875
+        },
+        {
+          "branch": "a",
+          "n": 33,
+          "finite": true,
+          "max_abs": 0.25,
+          "mean_abs": 0.05024198815226555,
+          "relative_l2": 0.01792917586863041,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              29269,
+              8.4375
+            ],
+            [
+              53826,
+              6.8125
+            ]
+          ],
+          "dense_margin": 1.625,
+          "paged_top2": [
+            [
+              29269,
+              8.4375
+            ],
+            [
+              53826,
+              6.78125
+            ]
+          ],
+          "paged_margin": 1.65625
+        },
+        {
+          "branch": "b",
+          "n": 33,
+          "finite": true,
+          "max_abs": 0.125,
+          "mean_abs": 0.02352040819823742,
+          "relative_l2": 0.009891766123473644,
+          "within_tolerance": true,
+          "disagreement": false,
+          "dense_top2": [
+            [
+              2857,
+              5.53125
+            ],
+            [
+              1,
+              5.28125
+            ]
+          ],
+          "dense_margin": 0.25,
+          "paged_top2": [
+            [
+              2857,
+              5.53125
+            ],
+            [
+              271,
+              5.3125
+            ]
+          ],
+          "paged_margin": 0.21875
+        }
+      ],
+      "max_abs": 0.25,
+      "top1_disagreements": 0,
+      "within_tolerance": true,
+      "greedy_expected": [
+        21660,
+        36723
+      ],
+      "greedy_dense_margins": [
+        0.25,
+        0.09375
+      ],
+      "greedy_actual": [
+        21660,
+        36723
+      ],
+      "greedy_equal": true,
+      "restored_bytes": 917504,
+      "first_page_exact": true,
+      "released_pages_left": 0
+    }
+  ],
+  "status": "ok",
+  "trace": "gather 31"
+}

@@ -1,0 +1,65 @@
+{
+  "config": {
+    "backend": "cuda",
+    "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+    "capacity": 1024,
+    "host_capacity": 128,
+    "page_size": 16,
+    "bytes_per_token": 28672,
+    "direct": true,
+    "dtype": "torch.bfloat16",
+    "revision": "2e1fd397ee46e1388853d2af2c993145b0f1098a"
+  },
+  "pressure_restore_bytes": 7340032,
+  "tail_keys": {
+    "root": "g1",
+    "saved": "g1",
+    "left": "g2",
+    "right": "g3"
+  },
+  "shared_root_pages": 512,
+  "independent_nonempty_streams": 8,
+  "stream_updates": {
+    "explain": 32,
+    "optimize": 32,
+    "tests": 32,
+    "review": 32,
+    "docs": 32,
+    "refactor": 32,
+    "edge": 32,
+    "types": 31
+  },
+  "generated": {
+    "root": 0,
+    "explain": 32,
+    "optimize": 32,
+    "tests": 32,
+    "review": 32,
+    "docs": 32,
+    "refactor": 32,
+    "edge": 32,
+    "types": 32
+  },
+  "metrics": {
+    "unique_bytes": 246579200,
+    "independent_bytes": 2125627392,
+    "occupied": 544,
+    "device_pages": 544,
+    "host_pages": 0,
+    "occupied_bytes": 249561088,
+    "pool_bytes": 469762048,
+    "transfer_bytes": 0,
+    "spill_bytes": 0,
+    "restore_bytes": 0,
+    "wait_ms": 0.0,
+    "ttft_ms": 311.37991700001066,
+    "quota": 1024,
+    "free_bytes": 7977566208,
+    "total_bytes": 12884377600,
+    "allocated_bytes": 3568448000,
+    "reserved_bytes": 3770679296,
+    "cancellations": 0,
+    "reused_tokens": 65536
+  },
+  "replay_verified": true
+}

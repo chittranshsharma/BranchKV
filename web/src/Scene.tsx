@@ -249,7 +249,11 @@ export default memo(function Scene(props:SceneProps) {
     frameloop={measure?'always':'demand'}
     gl={{antialias:true,alpha:true,preserveDrawingBuffer:true}}
     onCreated={({gl})=>{
-      gl.domElement.addEventListener('webglcontextlost',fail,{once:true})
+      // Fiber releases the previous renderer after a view switch.
+      const canvas=gl.domElement
+      canvas.addEventListener('webglcontextlost',()=>{
+        if(canvas.isConnected) fail()
+      },{once:true})
       gl.domElement.dataset.slots=String(map.positions.size)
     }}>
     {measure && <FrameMonitor/>}

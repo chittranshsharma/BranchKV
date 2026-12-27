@@ -22,6 +22,24 @@ test('CUDA recording works offline and exports the selected trace', async ({page
   expect(calls).toEqual([])
 })
 
+test('switching views keeps 3D until the active canvas loses its context', async ({page}) => {
+  await page.goto('/?trace=cuda')
+  const canvas = page.locator('canvas[data-slots]')
+  await expect(canvas).toBeVisible()
+  const previous = await canvas.elementHandle()
+  await button(page,'Branch graph').click()
+  await expect(page.getByRole('region',{name:'Branch graph'})).toBeVisible()
+  await button(page,'Page table').click()
+  await expect(canvas).toHaveCount(0)
+  // Fiber releases WebGL asynchronously when a view is removed.
+  await previous!.evaluate(node => node.dispatchEvent(new Event('webglcontextlost')))
+  await button(page,'Memory map').click()
+  await expect(canvas).toBeVisible({timeout:5000})
+  await canvas.dispatchEvent('webglcontextlost')
+  await expect(page.getByLabel('2D memory map')).toBeVisible()
+  await expect(canvas).toHaveCount(0)
+})
+
 test('shared tiles draw, respond to picking and export a screenshot', async ({page}) => {
   const errors: string[] = []
   page.on('pageerror', e => errors.push(e.message))

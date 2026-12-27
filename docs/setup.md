@@ -42,7 +42,7 @@ The command builds the viewer and opens the [recorded Qwen session](http://127.0
 
 ## Verify and reproduce
 
-Run the commands from the project root in Ubuntu after setup. Replace the server command with the fixture variant when using CPU only.
+Run the commands from the project root in Ubuntu after setup. Replace the server command with the fixture variant when using CPU only. The pinned Playwright 1.60 browser installer supports Ubuntu 24.04. With Ubuntu 26.04 under WSL2, use Windows Node and run the browser checks in PowerShell from the same checkout.
 
 ```bash
 source scripts/env.sh

@@ -1,0 +1,10 @@
+.gradio-container {max-width:1480px !important}
+.mast {display:flex;align-items:center;gap:18px;padding:10px 0 18px;border-bottom:1px solid #64748b55;margin-bottom:4px;font-size:14px}
+.mast strong {font-size:24px;letter-spacing:-1px}
+.mast a {font-weight:600;text-decoration:none}
+.mast strong::before {content:"◈";color:#0891b2;margin-right:9px}
+#fork-run {background:#72e6f2;color:#0a2733;border-color:#45c4d5;box-shadow:none}
+#fork-run:hover {background:#94f4ff}
+.gradio-container label span {font-weight:600}
+@media(max-width:840px){.mast {margin-top:34px}}
+@media(max-width:550px){.mast {font-size:12px;gap:10px}.mast strong {font-size:19px}}

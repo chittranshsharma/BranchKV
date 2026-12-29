@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Copy, Cpu, Layers3, Play, Square, Shuffle, Trash2, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Cloud, Copy, Cpu, GitFork, Layers3, MessageSquare, Play, Square, Shuffle, Trash2, Zap } from 'lucide-react'
 import PlaygroundMap from './PlaygroundMap'
-import { MAX_POSITIONS, MODEL_BYTES, type Reply, type Request, type Provider, type Sample } from './browser-model'
+import { MAX_POSITIONS, MODEL_BYTES, type Fork, type Reply, type Request, type Provider, type Sample } from './browser-model'
 import { bytes } from './ui'
 import './playground.css'
 
@@ -11,29 +11,66 @@ const examples=[
   'Write a Python function that adds two numbers.',
   'Describe a sunset on Mars in one sentence.',
 ]
+const pairs:{prompt:string,tasks:[string,string]}[]=[
+  {prompt:'Answer the following question in one sentence.',
+    tasks:['What is the capital of France?','What is the capital of Japan?']},
+  {prompt:'A tiny fox found a telescope in the forest. Continue the story in two sentences.',
+    tasks:['Give it a surprising ending.','Give it a funny ending.']},
+]
+const labels=['A','B'] as const
 const empty:Sample={input:0,generated:0,bytes:0,text:'',elapsed:0,first:null}
+const emptyFork:Fork={shared:0,branches:[empty,empty],reused:false}
+const tail=(branch:Sample,shared:number)=>Math.max(0,branch.input-shared)+branch.generated
 const formatTime=(ms:number)=>ms<1000?Math.round(ms)+' ms':(ms/1000).toFixed(2)+' s'
 
+function Answer({sample,busy,phase,lane}:{sample:Sample,busy:boolean,phase:string,lane?:string}){
+  const out=useRef<HTMLPreElement>(null)
+  const [copyState,setCopyState]=useState<'ready'|'copied'|'error'>('ready')
+  useEffect(()=>{if(out.current)out.current.scrollTop=out.current.scrollHeight},[sample.text])
+  async function copy(){
+    try{await navigator.clipboard.writeText(sample.text);setCopyState('copied')}
+    catch{setCopyState('error')}
+  }
+  const suffix=lane?' '+lane:''
+  const placeholder=busy?'Waiting for the first token…':
+    phase==='End of response'||phase==='Token limit'?'No text returned. Try a different prompt.':
+    phase==='Stopped'||phase==='Interrupted'?'No text received.':
+    lane?'Answer '+lane+' will appear here.':'Generate to watch the response and cache grow together.'
+  return <div className="pg-answer" data-lane={lane}>
+    {lane&&<h3>Branch {lane}<small>{sample.input} in · {sample.generated} out</small></h3>}
+    <button className="icon" aria-label={'Copy response'+suffix} title={'Copy response'+suffix} disabled={!sample.text||busy} onClick={copy}>
+      {copyState==='copied'?<Check/>:<Copy/>}
+    </button>
+    <pre ref={out} aria-label={'Generated text'+suffix} tabIndex={0} className={sample.text?'':'pg-placeholder'}>{sample.text||placeholder}</pre>
+    {copyState==='error'&&<small role="alert">Clipboard unavailable. Select the text to copy it.</small>}
+    {copyState==='copied'&&<span className="sr" aria-live="polite">Copied response{suffix}</span>}
+  </div>
+}
+
 export default function Playground(){
-  const [prompt,setPrompt]=useState(examples[0])
+  const [branch,setBranch]=useState(()=>new URLSearchParams(location.search).get('fork')==='1')
+  const [single,setSingle]=useState(examples[0])
+  const [context,setContext]=useState(pairs[0].prompt)
+  const [tasks,setTasks]=useState(pairs[0].tasks)
+  const [pair,setPair]=useState(0)
+  const prompt=branch?context:single
+  const setPrompt=branch?setContext:setSingle
+  const duplicate=branch&&!!tasks[0].trim()&&tasks[0].trim()===tasks[1].trim()
+  const valid=!!prompt.trim()&&(!branch||(!duplicate&&tasks.every(t=>t.trim())))
   const [example,setExample]=useState(0)
   const [limit,setLimit]=useState(64)
   const [cpu,setCpu]=useState(false)
   const [run,setRun]=useState(0)
   const [sample,setSample]=useState(empty)
+  const [fork,setFork]=useState(emptyFork)
   const [phase,setPhase]=useState('Ready')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const [fraction,setFraction]=useState<number>()
   const [provider,setProvider]=useState<Provider>()
-  const [copied,setCopied]=useState(false)
-  const [copyError,setCopyError]=useState(false)
   const worker=useRef<Worker|null>(null)
-  const out=useRef<HTMLPreElement>(null)
   const editor=useRef<HTMLTextAreaElement>(null)
-  const submit=useRef<HTMLFormElement>(null)
   useEffect(()=>()=>worker.current?.terminate(),[])
-  useEffect(()=>{if(out.current)out.current.scrollTop=out.current.scrollHeight},[sample.text])
 
   function release(){
     worker.current?.terminate()
@@ -44,11 +81,33 @@ export default function Playground(){
   }
   function reset(){
     setError('')
-    setCopied(false)
-    setCopyError(false)
     setSample(empty)
+    setFork(emptyFork)
     setPhase('Ready')
     setRun(n=>n+1)
+  }
+  function changeMode(next:boolean){
+    if(busy||next===branch)return
+    reset()
+    setBranch(next)
+    const url=new URL(location.href)
+    if(next)url.searchParams.set('fork','1')
+    else url.searchParams.delete('fork')
+    history.replaceState(history.state,'',url)
+  }
+  function tryExample(){
+    reset()
+    if(branch){
+      const next=(pair+1)%pairs.length
+      setPair(next)
+      setContext(pairs[next].prompt)
+      setTasks(pairs[next].tasks)
+    }else{
+      const next=(example+1)%examples.length
+      setExample(next)
+      setSingle(examples[next])
+    }
+    editor.current?.focus()
   }
   function fail(message:string){
     release()
@@ -57,7 +116,7 @@ export default function Playground(){
   }
   function start(e:FormEvent){
     e.preventDefault()
-    if(busy||!prompt.trim())return
+    if(busy||!valid)return
     reset()
     setBusy(true)
     setPhase('Starting worker')
@@ -76,41 +135,60 @@ export default function Playground(){
           setFraction(undefined)
         }else if(data.type==='frame'){
           setSample(data.sample)
-          setPhase(data.sample.generated?'Generating':'Reading prompt')
+          if(data.fork){
+            setFork(data.fork)
+            setPhase(data.fork.branches.some(s=>s.generated)?'Generating answers':
+              data.fork.branches[0].input?'Reading tasks':'Reading shared prompt')
+          }else setPhase(data.sample.generated?'Generating':'Reading prompt')
         }else if(data.type==='done'){
           setBusy(false)
           setPhase(data.reason)
         }else fail(data.message)
       }
-      engine.postMessage({prompt,limit,cpu} satisfies Request)
+      engine.postMessage({prompt,limit,cpu,tasks:branch?tasks:undefined} satisfies Request)
     }catch{fail('This browser could not start a model worker. Try a recent browser with WebAssembly.')}
   }
-  async function copy(){
-    try{ await navigator.clipboard.writeText(sample.text);setCopied(true);setCopyError(false) }
-    catch{setCopyError(true)}
-  }
+  const [a,b]=fork.branches
   const positions=sample.input+sample.generated
   const speed=sample.first!==null && sample.generated>1 && sample.elapsed>sample.first?
     ((sample.generated-1)*1000/(sample.elapsed-sample.first)).toFixed(1)+' tok/s':'—'
-  return <main className="playground">
+  return <main className="playground" data-branch={branch}>
     <header className="pg-header">
       <a className="brand" href="./"><img src={import.meta.env.BASE_URL+'mark.svg'} alt="" width="26" height="26"/>BranchKV</a>
       <span className="pg-title">Browser playground</span>
       <a className="pg-back" href="?trace=cuda"><ArrowLeft/>GPU replay</a>
+      <a className="pg-cloud" href="https://huggingface.co/spaces/chittussy/BranchKV" target="_blank" rel="noreferrer"
+        aria-label="Qwen CUDA" aria-describedby="cloud-note">
+        <span><Cloud/>Qwen CUDA<ArrowUpRight/></span>
+        <small id="cloud-note">Prompts there go to Hugging Face</small>
+      </a>
       <a className="pg-repo" href="https://github.com/chittranshsharma/BranchKV" aria-label="View source on GitHub">GitHub <ArrowUpRight/></a>
     </header>
     <div className="pg-workspace">
-      <form className="pg-entry" ref={submit} onSubmit={start}>
+      <form className="pg-entry" onSubmit={start} onKeyDown={e=>{
+        if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();e.currentTarget.requestSubmit()}
+      }}>
+        <div className="pg-modes" role="group" aria-label="Generation mode">
+          <button type="button" disabled={busy} aria-pressed={!branch} onClick={()=>changeMode(false)}><MessageSquare/>Single</button>
+          <button type="button" disabled={busy} aria-pressed={branch} onClick={()=>changeMode(true)}><GitFork/>Branch</button>
+        </div>
         <div className="pg-row">
-          <label htmlFor="prompt">Your prompt</label>
-          <button type="button" disabled={busy} className="pg-link" onClick={()=>{
-            const next=(example+1)%examples.length
-            setExample(next);setPrompt(examples[next]);editor.current?.focus()
-          }}><Shuffle/>Try example</button>
+          <label htmlFor="prompt">{branch?'Shared prompt':'Your prompt'}</label>
+          <button type="button" disabled={busy} className="pg-link" onClick={tryExample}><Shuffle/>Try example</button>
         </div>
         <textarea id="prompt" ref={editor} value={prompt} disabled={busy} maxLength={2400} rows={5}
-          placeholder="Ask a question or start a story…" onChange={e=>setPrompt(e.target.value)}
-          onKeyDown={e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();submit.current?.requestSubmit()}}}/>
+          placeholder={branch?'Give both tasks the same context…':'Ask a question or start a story…'}
+          onChange={e=>{if(phase!=='Ready')reset();setPrompt(e.target.value)}}/>
+        {branch&&<div className="pg-tasks">
+          {labels.map((lane,i)=><label key={lane} data-lane={lane}>Task {lane}
+            <input value={tasks[i]} disabled={busy} maxLength={1200} placeholder="Add a task…" onChange={e=>{
+              if(phase!=='Ready')reset()
+              const next:[string,string]=[...tasks]
+              next[i]=e.target.value
+              setTasks(next)
+            }}/>
+          </label>)}
+        </div>}
         <div className="pg-options">
           <label>Max output<select value={limit} disabled={busy} onChange={e=>setLimit(Number(e.target.value))}>
             {[16,32,64,128].map(n=><option key={n} value={n}>{n} tokens</option>)}
@@ -120,22 +198,22 @@ export default function Playground(){
           </select></label>
         </div>
         {busy?<button type="button" key="stop" className="pg-stop" onClick={()=>{release();setPhase('Stopped')}}><Square/>Stop</button>:
-        <button type="submit" key="go" className="primary" disabled={!prompt.trim()}><Play/>{error?'Retry':'Generate'}</button>}
+        <button type="submit" key="go" className="primary" disabled={!valid}><Play/>{error?'Retry':'Generate'}</button>}
         <div className="pg-note" aria-live="polite">
-          {error?<span role="alert"><CircleAlert/>{error}</span>:busy?<><span>{phase}{fraction!==undefined?' · '+Math.floor(fraction*100)+'%':''}</span>
+          {duplicate?'Use a different task for each branch.':error?<span role="alert"><CircleAlert/>{error}</span>:busy?<><span>{phase}{fraction!==undefined?' · '+Math.floor(fraction*100)+'%':''}</span>
             {fraction!==undefined&&<progress aria-label="Model download" max={1} value={fraction}/>}</>:
           provider?'Model in memory · Prompts stay on this device.':'Prompts stay on this device · First run loads ~214 MB including the '+Math.round(MODEL_BYTES/1e6)+' MB model.'}
         </div>
       </form>
       <section className="pg-output" aria-label="Model response">
-        <div className="pg-row"><h2>Response</h2>
+        <div className="pg-row"><h2>{branch?'Responses':'Response'}</h2>
           <span className="pg-badge" data-active={busy}>{busy?'Running':phase}</span>
-          <button className="icon" aria-label="Copy response" title="Copy response" disabled={!sample.text||busy} onClick={copy}>{copied?<Check/>:<Copy/>}</button>
-          <button className="icon" aria-label="Clear run" title="Clear run" disabled={busy} onClick={()=>{reset();setPrompt('');editor.current?.focus()}}><Trash2/></button>
+          <button className="icon" aria-label="Clear run" title="Clear run" disabled={busy} onClick={()=>{
+            reset();setPrompt('');if(branch)setTasks(['','']);editor.current?.focus()
+          }}><Trash2/></button>
         </div>
-        <pre ref={out} aria-label="Generated text" tabIndex={0} className={sample.text?'':'pg-placeholder'}>{sample.text||
-          (busy?'Waiting for the first token…':phase==='End of response'?'The model returned no text. Try a different prompt.':'Generate to watch the response and cache grow together.')}</pre>
-        {copyError&&<small>Clipboard unavailable. Select the text to copy it.</small>}
+        {branch?labels.map((lane,i)=><Answer key={run+lane} lane={lane} sample={fork.branches[i]} busy={busy} phase={phase}/>):
+          <Answer key={run} sample={sample} busy={busy} phase={phase}/>}
         <small className="pg-warning">Small language model · Answers can be inaccurate.</small>
       </section>
       <section className="pg-monitor" aria-label="Live inference">
@@ -145,18 +223,25 @@ export default function Playground(){
           <span className="pg-provider">{provider==='WebGPU'?<Zap/>:<Cpu/>}{provider??(cpu?'CPU':'Auto')}</span>
         </div>
         <div className="pg-board">
-          <PlaygroundMap prompt={sample.input} generated={sample.generated} limit={MAX_POSITIONS} run={run} active={busy}/>
+          <PlaygroundMap prompt={sample.input} generated={sample.generated} limit={MAX_POSITIONS} run={run} active={busy}
+            fork={branch?{shared:fork.shared,a:tail(a,fork.shared),b:tail(b,fork.shared)}:undefined}/>
         </div>
-        <dl className="pg-stats" aria-label="Inference metrics">
+        {branch?<dl className="pg-stats pg-fork-stats" aria-label="Inference metrics">
+          <div title="Matching input tokens, including the chat template"><dt>Shared tokens</dt><dd>{fork.shared}</dd></div>
+          <div title="Branches that consumed the shared KV tensors"><dt>Reused by</dt><dd>{fork.reused?'A + B':a.input?'A':'—'}</dd></div>
+          <div data-lane="A"><dt>A KV payload</dt><dd>{bytes(a.bytes)}</dd></div>
+          <div data-lane="B"><dt>B KV payload</dt><dd>{bytes(b.bytes)}</dd></div>
+        </dl>:<dl className="pg-stats" aria-label="Inference metrics">
           <div title="Includes the model chat template"><dt>Input tokens</dt><dd>{sample.input}</dd></div>
           <div><dt>Generated</dt><dd>{sample.generated}</dd></div>
           <div><dt>KV payload</dt><dd>{bytes(sample.bytes)}</dd></div>
           <div title="From prefill through the first cached answer token, excluding model load"><dt>First token</dt><dd>{sample.first===null?'—':formatTime(sample.first)}</dd></div>
           <div title="Tokens after the first divided by elapsed decode time"><dt>Decode</dt><dd>{speed}</dd></div>
-        </dl>
+        </dl>}
         <div className="pg-scale">
-          <span>30 layers · {positions} / {MAX_POSITIONS} positions</span>
-          <span>Tensor payload · {busy?'Updating':'Last state'} · <a href="https://github.com/chittranshsharma/BranchKV/blob/main/docs/viewer.md#browser-playground" target="_blank" rel="noreferrer">How it works</a></span>
+          {branch?<span>One shared prefill. Each branch’s KV payload includes the full prefix.</span>:
+            <span>30 layers · {positions} / {MAX_POSITIONS} positions</span>}
+          <span>{!branch&&('Tensor payload · '+(busy?'Updating':'Last state')+' · ')}<a href="https://github.com/chittranshsharma/BranchKV/blob/main/docs/viewer.md#browser-playground" target="_blank" rel="noreferrer">How it works</a></span>
         </div>
       </section>
     </div>

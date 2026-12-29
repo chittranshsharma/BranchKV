@@ -2,8 +2,8 @@ import type { InferenceSession, Tensor } from 'onnxruntime-web'
 import gpuBinary from 'onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm?url'
 import cpuBinary from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import { Tokenizer } from '@huggingface/tokenizers'
-import { cacheInfo, cacheNames, checkLength, modelRoot, MODEL_BYTES, nextToken, promptText,
-  type Provider, type Request, type Reply } from './browser-model'
+import { cacheInfo, cacheNames, modelRoot, MODEL_BYTES, nextToken, prepareInputs,
+  type Inputs, type Provider, type Request, type Reply, type Sample } from './browser-model'
 
 // A single worker owns one model. Nothing derived from user input is sent over the network.
 let ort:typeof import('onnxruntime-web')
@@ -88,58 +88,114 @@ async function init(cpu:boolean){
   return session
 }
 
-async function generate({prompt,limit,cpu}:Request) {
+async function generate(request:Request) {
   if(!tokenizer){
     progress('Loading tokenizer')
     const json=async(name:'tokenizer.json'|'tokenizer_config.json')=>JSON.parse(new TextDecoder().decode(await asset(name)))
     tokenizer=new Tokenizer(await json('tokenizer.json'),await json('tokenizer_config.json'))
   }
-  const input=tokenizer.encode(promptText(prompt),{add_special_tokens:false}).ids
-  checkLength(input.length,limit)
-  const model=await init(cpu)
+  const codec=tokenizer
+  const inputs=prepareInputs(request,text=>codec.encode(text,{add_special_tokens:false}).ids)
+  const model=await init(request.cpu)
   send({type:'ready',provider})
+  await runInference(inputs,request.limit,{
+    Tensor:ort.Tensor, provider, send,
+    run:feeds=>model.run(feeds),
+    decode:ids=>codec.decode(ids,{skip_special_tokens:true}),
+  })
+}
+
+type Tensors=Record<string,Tensor>
+type Engine={
+  Tensor:typeof Tensor
+  provider:Provider
+  run:(feeds:Tensors)=>Promise<Tensors>
+  decode:(ids:number[])=>string
+  send:(reply:Reply)=>void
+}
+type Sequence={
+  input:number[]
+  output:number[]
+  next:number
+  sample:Sample
+  cache?:Tensors
+}
+
+function sequence(input:number[]):Sequence {
+  return {input,output:[],next:0,sample:{input:0,generated:0,bytes:0,elapsed:0,first:null,text:''}}
+}
+
+function release(state:Sequence) {
+  if(!state.cache)return
+  for(const tensor of Object.values(state.cache)) tensor.dispose()
+  state.cache=undefined
+}
+
+export async function runInference({input,branches}:Inputs, limit:number, {Tensor,provider,run,decode,send}:Engine) {
   const start=performance.now()
-  let first:number|null=null
-  let past=0
-  let cache:Record<string,Tensor>={}
-  const output:number[]=[]
-  let ids:number[]=[]
-  // Prefill in bounded chunks to avoid a full prompt × vocabulary logits buffer.
-  // Consume every sampled token before displaying it, including the final one.
-  while(true){
-    const prefill=past<input.length
-    if(prefill)ids=input.slice(past,past+32)
+  const root=sequence(input)
+  const answers=branches?branches.map(sequence):[root]
+  let reused=false
+
+  async function step(state:Sequence) {
+    // A branch borrows the root only for its first call. It owns only its own outputs.
+    const previous=state.cache?state:root
+    const past=previous.sample.input+previous.sample.generated
+    const prefill=past<state.input.length
+    // Bound the size of the prompt × vocabulary logits buffer.
+    const ids=prefill?state.input.slice(past,past+32):[state.next]
     const n=ids.length
-    const feeds:Record<string,Tensor>={
-      input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,n]),
-      attention_mask:new ort.Tensor('int64',new BigInt64Array(past+n).fill(1n),[1,past+n]),
-      position_ids:new ort.Tensor('int64',BigInt64Array.from(ids,(_,i)=>BigInt(i+past)),[1,n]),
+    const feeds:Tensors={
+      input_ids:new Tensor('int64',BigInt64Array.from(ids,BigInt),[1,n]),
+      attention_mask:new Tensor('int64',new BigInt64Array(past+n).fill(1n),[1,past+n]),
+      position_ids:new Tensor('int64',BigInt64Array.from(ids,(_,i)=>BigInt(i+past)),[1,n]),
     }
     for(const name of cacheNames) {
-      feeds['past_key_values.'+name]=cache['present.'+name]??new ort.Tensor('float32',new Float32Array(0),[1,3,0,64])
+      feeds['past_key_values.'+name]=previous.cache?.['present.'+name]??new Tensor('float32',new Float32Array(0),[1,3,0,64])
     }
-    const result=await model.run(feeds)
+    const result=await run(feeds)
+    release(state)
+    state.cache=result
     const {positions,bytes}=cacheInfo(result,past+n)
     if(provider==='WebGPU' && cacheNames.some(name=>result['present.'+name].location!=='gpu-buffer')){
       throw Error('Unexpected cache location. Retry in CPU mode.')
     }
-    for(const t of Object.values(cache))t.dispose()
-    cache=result
-    past=positions
+    // Report only answer tokens already consumed by the model, including the final one.
+    const output=state.output
     if(!prefill) output.push(ids[0])
     const elapsed=performance.now()-start
-    if(!prefill && first===null)first=elapsed
-    const text=output.length?tokenizer.decode(output,{skip_special_tokens:true}).replace(/�+$/u,''):''
-    send({type:'frame',sample:{input:positions-output.length,generated:output.length,bytes,elapsed,first,text}})
-    if(past<input.length)continue
-    const capped=output.length>=limit
-    const next=capped?2:nextToken(result.logits.data as Float32Array,49152)
-    if(capped||next<=2){
-      for(const t of Object.values(cache))t.dispose()
-      send({type:'done',reason:capped?'Token limit':'End of response'})
-      return
+    const first=state.sample.first??(prefill?null:elapsed)
+    const text=output.length?decode(output).replace(/�+$/u,''):''
+    state.sample={input:positions-output.length,generated:output.length,bytes,elapsed,first,text}
+    if(positions>=state.input.length && output.length<limit && (!branches || state!==root)){
+      state.next=nextToken(result.logits.data as Float32Array,49152)
+    }else state.next=0
+
+    if(branches){
+      if(!reused && answers.every(answer=>answer.cache)){
+        reused=true
+        release(root)
+      }
+      send({type:'frame',sample:root.sample,fork:{
+        shared:root.sample.input,branches:[answers[0].sample,answers[1].sample],reused,
+      }})
+    }else send({type:'frame',sample:root.sample})
+  }
+
+  try{
+    while(root.sample.input<input.length) await step(root)
+    // Finish both suffixes before alternating answer tokens. EOS stops just its branch.
+    if(branches) for(const answer of answers) {
+      while(answer.sample.input<answer.input.length) await step(answer)
     }
-    ids=[next]
+    while(answers.some(answer=>answer.next>2)){
+      for(const answer of answers) if(answer.next>2) await step(answer)
+    }
+    const capped=answers.some(answer=>answer.output.length===limit)
+    send({type:'done',reason:capped?'Token limit':'End of response'})
+  }finally{
+    for(const answer of answers) release(answer)
+    if(branches) release(root)
   }
 }
 

@@ -40,3 +40,16 @@
   .pg-map-nav button {width:25px}
   .pg-map-bottom {gap:5px}
 }
+.pg-fork-map .pg-map-key b {font-variant-numeric:tabular-nums}
+.pg-fork-map .pg-map-key span:nth-child(3) i {border:0;box-shadow:0 0 7px #ffb65c44}
+.pg-fork-map .pg-map-info {white-space:nowrap}
+@container (max-width:580px) {
+  .pg-fork-map .pg-map-bottom small span {display:none}
+}
+@container (max-width:480px) {
+  .pg-fork-map .pg-map-key {flex-wrap:wrap;gap:2px 16px;justify-content:center}
+  .pg-fork-map .pg-map-key small {width:100%;text-align:center}
+}
+@container (max-width:335px) {
+  .pg-fork-map .pg-map-info,.pg-fork-map .pg-map-info code {font-size:10px;gap:5px}
+}

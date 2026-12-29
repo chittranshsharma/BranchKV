@@ -2,6 +2,10 @@
 
 ## Browser playground
 
+Choose [Branch](https://chittranshsharma.github.io/BranchKV/?play=1&fork=1) for two continuations. The worker tokenizes each complete turn, finds the longest matching token prefix and prefills it once. The shared count includes chat formatting and any common beginning of the tasks. Each first suffix pass borrows the same 60 key and value tensors. Once both have consumed them, the worker releases the root and alternates generation until each branch stops.
+
+The fork diagram shows **logical positions**. Cyan is the common prefix, violet is A and amber is B. Each tail includes its private input and answer. Each reported dense payload includes its prefix. This mode saves a repeated prefill. Persistent page sharing is available in [Qwen CUDA](https://huggingface.co/spaces/chittussy/BranchKV), a separate service that receives the text you enter there.
+
 Open [the playground](https://chittranshsharma.github.io/BranchKV/?play=1), edit the example and select **Generate** or press Ctrl/⌘ + Enter. Each run starts a new history. Stop terminates the model worker. Clear removes the visible prompt, output and map. The engine can reuse loaded weights between completed runs. Drag to rotate, use the wheel to zoom and select a tile for its layer and range. Focus the board and use arrow keys for keyboard inspection. Escape clears selection.
 
 The [worker](../web/src/inference.worker.ts) requests the pinned [SmolLM2-135M-Instruct Q4 model and tokenizer](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac) from Hugging Face only after generation is requested. It verifies file sizes and SHA-256 digests and uses browser Cache Storage when available. Model assets are distributed separately under the model's Apache 2.0 license. The site sends neither prompts nor completions to an inference service. First use can take several minutes. If the model fails to download, check network access to Hugging Face, then retry.
@@ -10,7 +14,7 @@ The [worker](../web/src/inference.worker.ts) requests the pinned [SmolLM2-135M-I
 
 ### Reading the map
 
-The browser runs one dense sequence with greedy decoding. The formatted input and selected answer budget must fit within 512 positions. The chat template counts toward this limit. Input chunks contain up to 32 tokens. After every forward pass the [tensor checks](../web/src/browser-model.ts) verify all 60 FP32 outputs and the new sequence length. The worker feeds those tensors back into the next pass. Each displayed answer token has already reached cache. End markers are excluded.
+Each browser sequence uses greedy decoding. The formatted input and selected answer budget must fit within 512 positions. The chat template counts toward this limit. Input chunks contain up to 32 tokens. After every forward pass the [tensor checks](../web/src/browser-model.ts) verify all 60 FP32 outputs and the new sequence length. The worker feeds those tensors back into the next pass. Each displayed answer token has already reached cache. End markers are excluded.
 
 Each of 30 rows is one decoder layer. A tile groups 4 positions through length 128, 8 through 256 and 16 thereafter. The board rescales at those boundaries. Color represents valid positions in the returned tensors. **KV payload** sums their sizes, or 30 layers × 2 tensors × 3 heads × 64 elements × 4 bytes = 46,080 bytes per position. The final frame remains visible after tensor disposal. It describes the last computed state. Device-wide VRAM, CUDA pages, physical addresses and copy-on-write are outside this view.
 

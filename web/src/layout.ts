@@ -25,6 +25,10 @@ export type Layout={
 
 // Only pool geometry determines coordinates. The same slot never changes its x,z.
 function bank(count:number, label:string, aspect:number):Bank {
+  if(count>0 && count<64){
+    const columns=Math.ceil(Math.sqrt(count)),rows=Math.ceil(count/columns)
+    return {count,columns,rows,x:0,z:0,width:columns+1,depth:rows+1,label}
+  }
   const groups=Math.ceil(count/64)
   const columns=Math.max(1, Math.round(Math.sqrt(groups*aspect)))
   const rows=Math.ceil(groups/columns)
@@ -43,8 +47,9 @@ export function layout(c:Config):Layout {
     bounds.expandByPoint(new THREE.Vector3(b.x+b.width/2,2,b.z+b.depth/2))
     for(let i=0; i<b.count; i++) {
       const block=Math.floor(i/64)
-      const x=b.x-b.width/2+1+Math.floor(block/b.rows)*pitch+i%8
-      const z=b.z+b.depth/2-1-block%b.rows*pitch-Math.floor(i%64/8)
+      const stride=b.count<64?b.columns:8
+      const x=b.x-b.width/2+1+Math.floor(block/b.rows)*pitch+i%stride
+      const z=b.z+b.depth/2-1-block%b.rows*pitch-Math.floor(i%64/stride)
       positions.set((b===device?'g':'h')+i,new THREE.Vector3(x,0,z))
     }
   }

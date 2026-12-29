@@ -47,6 +47,29 @@ test('phone playground fits and keeps keyboard inspection without WebGL',async (
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
 })
 
+test('branch link, keyboard controls, validation and mode switching on mobile',async ({page})=>{
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('./?play=1&fork=1&2d=1')
+  await expect(button(page,'Branch')).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('link',{name:'Qwen CUDA'})).toHaveAttribute('href','https://huggingface.co/spaces/chittussy/BranchKV')
+  await expect(page.getByLabel('2D KV cache',{exact:true})).toHaveAttribute('data-shared','0')
+  await page.locator('.pg-map-stage').press('b')
+  await expect(page.getByRole('status')).toContainText('B')
+  await page.getByLabel('Task A').fill('Compare plans')
+  await page.getByLabel('Task B').fill('Compare plans')
+  await expect(button(page,'Generate')).toBeDisabled()
+  await page.getByLabel('Task B').fill('Compare prices')
+  await expect(button(page,'Generate')).toBeEnabled()
+  await button(page,'Single').click()
+  await expect(page.getByLabel('Your prompt')).toBeVisible()
+  await button(page,'Branch').click()
+  await expect(page.getByLabel('Task B')).toHaveValue('Compare prices')
+  await button(page,'Clear run').click()
+  await expect(page.getByLabel('Shared prompt')).toHaveValue('')
+  await expect(page.getByLabel('Task B')).toHaveValue('')
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+})
+
 if(process.env.BRANCHKV_BROWSER_MODEL==='1'){
   test('real inference returns fresh CPU answers with matching KV positions',async ({page})=>{
     test.setTimeout(600_000)
@@ -64,6 +87,15 @@ if(process.env.BRANCHKV_BROWSER_MODEL==='1'){
       expect(payload).toBe(((Number(input)+Number(generated))*46080/1048576).toFixed(2)+' MiB')
       await expect(page.locator('canvas[data-prompt]')).toHaveAttribute('data-generated',generated)
     }
+    await button(page,'Branch').click()
+    await button(page,'Generate').click()
+    await expect(page.locator('.pg-badge')).not.toHaveText('Running',{timeout:90_000})
+    await expect(page.getByLabel('Generated text A')).toContainText('Paris')
+    await expect(page.getByLabel('Generated text B')).toContainText('Tokyo')
+    await expect(page.locator('.pg-stats dd').nth(1)).toHaveText('A + B')
+    const map=page.locator('canvas[data-shared]')
+    await expect(map).toHaveAttribute('data-shared','39')
+    for(const lane of ['a','b']) await expect(map).toHaveAttribute('data-'+lane,'15')
   })
 }
 

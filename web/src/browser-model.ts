@@ -3,7 +3,7 @@ export const LAYERS = 30
 export const modelRoot = 'https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/resolve/12fd25f77366fa6b3b4b768ec3050bf629380bac/'
 export const MODEL_BYTES = 182068553
 
-export type Request = { prompt:string, limit:number, cpu:boolean }
+export type Request = { prompt:string, limit:number, cpu:boolean, tasks?:[string,string] }
 export type Provider = 'WebGPU' | 'WASM'
 export type Sample = {
   input:number
@@ -13,18 +13,21 @@ export type Sample = {
   first:number|null
   text:string
 }
+export type Fork = { shared:number, branches:[Sample,Sample], reused:boolean }
 export type Reply =
   | { type:'progress', label:string, fraction?:number }
   | { type:'ready', provider:Provider }
-  | { type:'frame', sample:Sample }
+  | { type:'frame', sample:Sample, fork?:Fork }
   | { type:'done', reason:'End of response'|'Token limit' }
   | { type:'error', message:string }
 
-export function promptText(prompt:string) {
+export function promptText(prompt:string, task?:string) {
   if (!prompt.trim()) throw Error('Enter a prompt first.')
+  if (task!==undefined && !task.trim()) throw Error('Choose two non-empty branch tasks.')
+  const user=task===undefined?prompt.trim():prompt.trim()+'\n\n'+task.trim()
   // The pinned tokenizer's single-turn chat template, including its default system message.
   return '<|im_start|>system\nYou are a helpful AI assistant named SmolLM, trained by Hugging Face<|im_end|>\n'+
-    '<|im_start|>user\n'+prompt.trim()+'<|im_end|>\n<|im_start|>assistant\n'
+    '<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n'
 }
 
 export function checkLength(input:number, limit:number) {
@@ -32,6 +35,22 @@ export function checkLength(input:number, limit:number) {
   if (input+limit>MAX_POSITIONS) {
     throw Error('The formatted prompt uses '+input+' tokens. Shorten it to '+(MAX_POSITIONS-limit)+' or choose a smaller output limit.')
   }
+}
+
+export type Inputs = { input:number[], branches?:[number[],number[]] }
+export function prepareInputs({prompt,tasks,limit}:Request, encode:(text:string)=>number[]):Inputs {
+  function tokens(task?:string){
+    const ids=encode(promptText(prompt,task))
+    checkLength(ids.length,limit)
+    return ids
+  }
+  if (!tasks) return {input:tokens()}
+  // Encoding text fragments independently can change tokens at the join.
+  const a=tokens(tasks[0]), b=tokens(tasks[1])
+  let shared=0
+  while (shared<a.length && shared<b.length && a[shared]===b[shared]) shared++
+  if (!shared || shared===Math.min(a.length,b.length)) throw Error('Choose two different branch tasks.')
+  return {input:a.slice(0,shared),branches:[a,b]}
 }
 
 export function nextToken(logits:Float32Array, vocab:number) {

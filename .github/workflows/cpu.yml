@@ -36,6 +36,7 @@ jobs:
           npm run lint
           npm test
           npm run build
+          npm run build:space
       - name: Install Chromium
         working-directory: web
         run: npx playwright install --with-deps chromium

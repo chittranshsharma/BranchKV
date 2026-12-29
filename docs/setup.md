@@ -2,6 +2,22 @@
 
 Try a custom prompt directly in the [browser playground](https://chittranshsharma.github.io/BranchKV/?play=1). For a local browser build, install Node 24 and run `npm ci` and `npm run demo` in `web/`. This opens the [CUDA recording](http://127.0.0.1:5173/?trace=cuda). Open [the local playground](http://127.0.0.1:5173/?play=1) to run SmolLM2. For the full paged Qwen engine, choose a setup below and start from the repository root.
 
+## ZeroGPU Space
+
+[Run the hosted Qwen demo](https://huggingface.co/spaces/chittussy/BranchKV) with a shared prompt, two instructions and a 16, 32 or 64 token limit. Inputs go to Hugging Face. The [Space entry point](../space/app.py) only exposes the two-branch job. It never opens the local management API. Model weights load at startup, then each GPU call allocates its own [bounded page pool](../branchkv/public_demo.py) and returns structured snapshots with plain text. The pool includes the retained root. The context limit is 1,024 positions per branch, including output and chat formatting.
+
+The viewer reuses [Scene](../web/src/Scene.tsx) and the [snapshot reducer](../web/src/reducer.ts) in a standalone Gradio component. The Space targets Python 3.12, PyTorch 2.8 and Gradio 6.12. The local CLI retains its locked dependency versions. To update a personal Space called BranchKV, select the Gradio SDK and [ZeroGPU hardware](https://huggingface.co/docs/hub/spaces-zerogpu) first. From the repository root, with the local environment installed, run
+
+```bash
+npm --prefix web ci
+npm --prefix web run build:space
+source scripts/env.sh
+hf auth login
+python space/publish.py YOUR_USERNAME/BranchKV
+```
+
+The publisher checks the account and hardware before uploading an explicit file list. It overwrites matching paths. Keep access tokens out of source files. The CUDA integration test in [test_public_demo.py](../tests/test_public_demo.py) compares live GPU data pointers across full prefix pages and private tails. After deploying, generate both answers and click a shared page to verify that all three tables highlight the same slot.
+
 ## Windows and Ubuntu under WSL2
 
 Use PowerShell in this folder. The launcher uses Windows Node and runs the Python worker inside the existing Ubuntu distro. The setup step installs project dependencies and builds the viewer. Run it once per checkout. Launch never installs packages.

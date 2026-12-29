@@ -1,11 +1,12 @@
 ![BranchKV — One prefix. Eight coding tasks.](docs/branchkv.svg)
 
 <p align="center">
-  <strong>Fork a local Qwen session and watch its KV cache split, spill to RAM and return to the GPU in 3D.</strong>
+  <strong>Fork one Qwen prompt into two answers. Inspect the GPU pages they share in 3D.</strong>
 </p>
 <p align="center">
   <a href="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml"><img alt="CPU checks" src="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml/badge.svg?branch=main"></a>
-  &nbsp; <strong><a href="https://chittranshsharma.github.io/BranchKV/?play=1">▶ Try your own prompt</a></strong>
+  &nbsp; <strong><a href="https://huggingface.co/spaces/chittussy/BranchKV">▶ Live Qwen CUDA</a></strong>
+  &nbsp; · &nbsp; <a href="https://chittranshsharma.github.io/BranchKV/?play=1&amp;fork=1">Browser fork</a>
   &nbsp; · &nbsp; <a href="https://chittranshsharma.github.io/BranchKV/">RTX 3060 replay</a>
   &nbsp; · &nbsp; <a href="#run-live-inference">Local Qwen</a>
   &nbsp; · &nbsp; <a href="docs/architecture.md">Architecture</a>
@@ -13,15 +14,27 @@
   &nbsp; · &nbsp; <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
+## Try the CUDA engine online
+
+**[Open BranchKV on Hugging Face](https://huggingface.co/spaces/chittussy/BranchKV)** and press **Fork and generate**. Try a common coding problem with “Use Python” on A and “Use JavaScript” on B. Click **g0** in any page table. The same slot lights up in the root and both children. Each full page stores 16 positions. A partial prefix page is copied before either child writes to it.
+
+[![Live Qwen CUDA demo with two answers, shared GPU pages and per-branch page tables](artifacts/ui/space.png)](https://huggingface.co/spaces/chittussy/BranchKV)
+
+This runs Qwen2.5-Coder-1.5B-Instruct with the [BranchKV allocator](branchkv/engine.py) and [Triton decode kernel](branchkv/kernel.py). Each request has its own pool. **Avoided duplication** compares the KV payload of three independent histories with the unique stored payload, including the retained root. The reserved pool stays fixed.
+
+Prompts go to Hugging Face. Use non-sensitive examples. The [free ZeroGPU service](https://huggingface.co/docs/hub/spaces-zerogpu) has queues and daily limits. The demo allows two branches and up to 64 tokens each. For checkpoints, eviction and eight-way runs, use the [local engine](#run-live-inference). [Deployment and tests](docs/setup.md#zerogpu-space)
+
 ## Browser playground
+
+**[Fork a prompt on your own device](https://chittranshsharma.github.io/BranchKV/?play=1&fork=1)** · One shared prefill feeds two editable tasks. Both use the same prefix tensors. Then each branch receives its own dense cache. The diagram shows logical positions across 30 layers. Press **S**, **A** or **B** with the board focused to inspect a lane.
+
+[![A live browser run showing 39 shared positions, with independent answers for France and Japan](artifacts/ui/branch.png)](https://chittranshsharma.github.io/BranchKV/?play=1&fork=1)
 
 **[Run a prompt in 3D](https://chittranshsharma.github.io/BranchKV/?play=1)** · No installation, API key or sign-in. Type a prompt and press **Generate**. Cyan tiles show the formatted input. Purple tiles fill as the model writes each answer token to its cache. Drag to rotate, scroll to zoom or select a tile to inspect its layer and token range.
 
-[![A real WebGPU run with 41 input tokens and 34 generated tokens across 30 layers. Open the browser playground.](artifacts/ui/playground.png)](https://chittranshsharma.github.io/BranchKV/?play=1)
-
 The playground runs [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) on your device with WebGPU or WebAssembly. The first run loads roughly **214 MB** including the runtime. The browser can cache the model. Prompts and answers stay in the tab. Small models can make mistakes.
 
-This single-session view reads the model's actual key and value tensors. For paged allocation, sharing and offload, explore the **[Qwen GPU replay](https://chittranshsharma.github.io/BranchKV/)** below or run the [local CUDA engine](#run-live-inference). [How the browser measurements work](docs/viewer.md#browser-playground)
+[How the browser measurements work](docs/viewer.md#browser-playground)
 
 ## Replay the run
 

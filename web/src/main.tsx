@@ -13,6 +13,7 @@ import '@fontsource/ibm-plex-mono/latin-400.css'
 import './style.css'
 
 const Scene=lazy(()=>import('./Scene'))
+const Playground=lazy(()=>import('./Playground'))
 const narrow=window.matchMedia('(max-width: 850px)')
 const supported=()=>{
   if(fallback) return false
@@ -77,6 +78,7 @@ function Header({frame,open}:{frame:Frame;open:(s:string)=>void}){
       <span className="bar"><i style={{width:(available?(1-free_bytes/total_bytes)*100:0)+'%'}}/></span>
     </div>
     <div className="head-actions">
+      {hosted&&<a className="playground-link" href={replayLink('play=1')}>Playground</a>}
       {hosted?<a className="source-link" href="https://github.com/chittranshsharma/BranchKV" aria-label="BranchKV on GitHub" title="BranchKV on GitHub"><GitBranch/><span>GitHub ↗</span></a>:
         <button className="guide-trigger" aria-label="Guided experiments" title="Guided experiments" onClick={()=>open('guides')}><Route/><span>Experiments</span><ChevronDown/></button>}
       <button className="icon" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" onClick={()=>open('help')}><Keyboard/></button>
@@ -264,4 +266,6 @@ function App(){
     {!replay&&<a href="?trace=1">Open bundled fixture trace</a>}
   </div>
 }
-createRoot(document.getElementById('root')!).render(<App/>)
+const play=new URLSearchParams(location.search).has('play')
+createRoot(document.getElementById('root')!).render(play?
+  <Suspense fallback={<div className="startup"><Logo/><p>Opening playground…</p></div>}><Playground/></Suspense>:<App/>)

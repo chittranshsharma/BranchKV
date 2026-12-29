@@ -5,20 +5,31 @@
 </p>
 <p align="center">
   <a href="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml"><img alt="CPU checks" src="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml/badge.svg?branch=main"></a>
-  &nbsp; <strong><a href="https://chittranshsharma.github.io/BranchKV/">▶ Open live 3D demo</a></strong>
-  &nbsp; · &nbsp; <a href="#run-live-inference">Live inference</a>
+  &nbsp; <strong><a href="https://chittranshsharma.github.io/BranchKV/?play=1">▶ Try your own prompt</a></strong>
+  &nbsp; · &nbsp; <a href="https://chittranshsharma.github.io/BranchKV/">RTX 3060 replay</a>
+  &nbsp; · &nbsp; <a href="#run-live-inference">Local Qwen</a>
   &nbsp; · &nbsp; <a href="docs/architecture.md">Architecture</a>
   &nbsp; · &nbsp; <a href="docs/kernel.md">Triton kernel</a>
   &nbsp; · &nbsp; <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
+## Browser playground
+
+**[Run a prompt in 3D](https://chittranshsharma.github.io/BranchKV/?play=1)** · No installation, API key or sign-in. Type a prompt and press **Generate**. Cyan tiles show the formatted input. Purple tiles fill as the model writes each answer token to its cache. Drag to rotate, scroll to zoom or select a tile to inspect its layer and token range.
+
+[![A real WebGPU run with 41 input tokens and 34 generated tokens across 30 layers. Open the browser playground.](artifacts/ui/playground.png)](https://chittranshsharma.github.io/BranchKV/?play=1)
+
+The playground runs [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) on your device with WebGPU or WebAssembly. The first run loads roughly **214 MB** including the runtime. The browser can cache the model. Prompts and answers stay in the tab. Small models can make mistakes.
+
+This single-session view reads the model's actual key and value tensors. For paged allocation, sharing and offload, explore the **[Qwen GPU replay](https://chittranshsharma.github.io/BranchKV/)** below or run the [local CUDA engine](#run-live-inference). [How the browser measurements work](docs/viewer.md#browser-playground)
+
+## Replay the run
+
 [![Open the interactive 3D demo. A cyan bank of 512 pages is shared by the root and eight Qwen coding tasks. Eight colored tails occupy 32 private pages.](artifacts/ui/cuda.png)](https://chittranshsharma.github.io/BranchKV/)
 
 **What you're looking at** · Qwen2.5-Coder read an 8,192-token repository context once. Eight branches then tackled different tasks, from writing tests to reviewing the code. Each generated 32 tokens. The cyan tiles hold the shared context. The colored strip holds the instructions and answers. [Run manifest](artifacts/live-cuda.json) · [333 events](artifacts/live-cuda.jsonl)
 
-## Replay the run
-
-**[Launch the 3D inspector in your browser](https://chittranshsharma.github.io/BranchKV/)**. No install or sign-in required. Drag to orbit, click a tile to see its owners, or press **Play** to replay the recorded RTX 3060 run. The public demo runs entirely in your browser. [Live generation](#run-live-inference) runs locally.
+**[Launch the 3D inspector in your browser](https://chittranshsharma.github.io/BranchKV/)**. Click a tile to see its owners or press **Play** to replay the recorded RTX 3060 run. The replay opens without downloading a model.
 
 Jump to a recorded event · [Nine owners, one page](https://chittranshsharma.github.io/BranchKV/?scene=shared) · [Copy on write](https://chittranshsharma.github.io/BranchKV/?scene=copy) · [Spill to RAM](https://chittranshsharma.github.io/BranchKV/?scene=spill) · [2D fallback](https://chittranshsharma.github.io/BranchKV/?2d=1)
 

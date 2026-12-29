@@ -1,6 +1,6 @@
 # Setup and verification
 
-For a read-only tour, install Node 24 and run `npm ci` and `npm run demo` in `web/`. This opens the [CUDA recording](http://127.0.0.1:5173/?trace=cuda). For inference or new sessions, choose a setup below and start from the repository root.
+Try a custom prompt directly in the [browser playground](https://chittranshsharma.github.io/BranchKV/?play=1). For a local browser build, install Node 24 and run `npm ci` and `npm run demo` in `web/`. This opens the [CUDA recording](http://127.0.0.1:5173/?trace=cuda). Open [the local playground](http://127.0.0.1:5173/?play=1) to run SmolLM2. For the full paged Qwen engine, choose a setup below and start from the repository root.
 
 ## Windows and Ubuntu under WSL2
 

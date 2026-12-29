@@ -1,5 +1,25 @@
 # Using the inspector
 
+## Browser playground
+
+Open [the playground](https://chittranshsharma.github.io/BranchKV/?play=1), edit the example and select **Generate** or press Ctrl/⌘ + Enter. Each run starts a new history. Stop terminates the model worker. Clear removes the visible prompt, output and map. The engine can reuse loaded weights between completed runs. Drag to rotate, use the wheel to zoom and select a tile for its layer and range. Focus the board and use arrow keys for keyboard inspection. Escape clears selection.
+
+The [worker](../web/src/inference.worker.ts) requests the pinned [SmolLM2-135M-Instruct Q4 model and tokenizer](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac) from Hugging Face only after generation is requested. It verifies file sizes and SHA-256 digests and uses browser Cache Storage when available. Model assets are distributed separately under the model's Apache 2.0 license. The site sends neither prompts nor completions to an inference service. First use can take several minutes. If the model fails to download, check network access to Hugging Face, then retry.
+
+**Auto** attempts WebGPU with GPU-resident KV outputs and falls back to CPU WebAssembly during initialization. Select **CPU** manually if the device runs out of GPU memory during generation. Graphics acceleration and inference are independent. The [2D view](https://chittranshsharma.github.io/BranchKV/?play=1&2d=1) works without WebGL2. A device must still have enough memory for the model, runtime and temporary buffers.
+
+### Reading the map
+
+The browser runs one dense sequence with greedy decoding. The formatted input and selected answer budget must fit within 512 positions. The chat template counts toward this limit. Input chunks contain up to 32 tokens. After every forward pass the [tensor checks](../web/src/browser-model.ts) verify all 60 FP32 outputs and the new sequence length. The worker feeds those tensors back into the next pass. Each displayed answer token has already reached cache. End markers are excluded.
+
+Each of 30 rows is one decoder layer. A tile groups 4 positions through length 128, 8 through 256 and 16 thereafter. The board rescales at those boundaries. Color represents valid positions in the returned tensors. **KV payload** sums their sizes, or 30 layers × 2 tensors × 3 heads × 64 elements × 4 bytes = 46,080 bytes per position. The final frame remains visible after tensor disposal. It describes the last computed state. Device-wide VRAM, CUDA pages, physical addresses and copy-on-write are outside this view.
+
+First token measures worker wall time from prefill through the first cached output, excluding model loading and UI painting. Decode rate divides subsequent tokens by time since the first one. Measurements depend on device, model, prompt and warm-up. The browser screenshot shows one example, separate from the Qwen benchmarks.
+
+From `web/`, run `npm run build:pages` and `npm run test:pages`. To include a real CPU download and generation test, set `BRANCHKV_BROWSER_MODEL=1` before running the tests. This downloads the model in a fresh browser context. Regular CI exercises the map, consent, cancellation, download errors and both recordings without the model download.
+
+## Recorded and local sessions
+
 Open the [interactive demo](https://chittranshsharma.github.io/BranchKV/) in a browser. Drag the map, select a tile, or press Play to start over. **Replay highlights** in the sessions panel opens the [shared prefix](https://chittranshsharma.github.io/BranchKV/?scene=shared), [first copy](https://chittranshsharma.github.io/BranchKV/?scene=copy) or [first spill](https://chittranshsharma.github.io/BranchKV/?scene=spill). Use the header to switch recordings. On a phone, tap the session name at the top left to see the highlights.
 
 To run the recordings locally, use Node 24 and run `npm ci` and `npm run demo` in `web/`. Both versions open on the final event by default. The live engine controls below require [local inference](setup.md).

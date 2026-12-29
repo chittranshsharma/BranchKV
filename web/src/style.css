@@ -78,6 +78,15 @@ main {height:100dvh;min-height:490px;display:flex;flex-direction:column;overflow
 .bar {grid-column:1/-1;height:4px;border-radius:2px;overflow:hidden;background:#303c48}
 .bar i {display:block;height:100%;background:var(--accent)}
 .head-actions {gap:4px}
+.playground-link {display:flex;align-items:center;min-height:32px;padding:0 12px;border-radius:6px;background:var(--accent);color:#0b2830;font-weight:800;text-decoration:none;margin-right:5px}
+.playground-link:hover {background:#9dedfa}
+@media (max-width:580px) {
+  .top:has(.playground-link) .source-link,.top:has(.playground-link) [aria-label="Screenshot"] {display:none}
+  .playground-link {min-height:29px;padding:0 8px;margin-right:0;font-size:11px}
+}
+@media (max-width:375px) {
+  .top:has(.playground-link) [aria-label="Keyboard shortcuts (?)"] {display:none}
+}
 .source-link,.highlights a {display:flex;align-items:center;gap:9px;min-height:32px;padding:0 10px;text-decoration:none;border-radius:6px}
 .source-link {border:1px solid var(--border);margin-right:6px}
 .highlights {border-top:1px solid var(--border);padding:14px var(--pad);display:grid;gap:5px;max-height:64%;overflow:auto}

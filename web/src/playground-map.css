@@ -1,0 +1,42 @@
+.pg-map {
+  position:absolute; inset:0; min-width:0; min-height:0; overflow:hidden;
+  display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  background:radial-gradient(ellipse at 49% 45%,#172634 0%,#101821 50%,#0c1219 83%);
+  container-type:inline-size;
+}
+.pg-map-stage {position:relative;overflow:hidden;min-height:0;outline-offset:-2px}
+.pg-map-stage canvas {touch-action:none;cursor:grab}
+.pg-map-stage canvas:active {cursor:grabbing}
+.pg-map-stage .pg-flat {position:absolute;inset:4% 5%;width:90%;height:92%;cursor:crosshair}
+.pg-map-key,.pg-map-bottom,.pg-map-key span,.pg-map-info,.pg-map-nav {display:flex;align-items:center}
+.pg-map-key,.pg-map-bottom {gap:16px;padding:12px 18px;min-height:40px}
+.pg-map-key {padding-bottom:2px;font-size:12px;color:#d2dce8}
+.pg-map-key span {gap:6px}
+.pg-map-key small {margin-left:auto}
+.pg-map-key i {background:#59e4f4;box-shadow:0 0 7px #59e4f444}
+.pg-map-key span:nth-child(2) i {background:#b696ff;box-shadow:0 0 7px #b696ff44}
+.pg-map-key span:nth-child(3) i {background:#364757;box-shadow:none;border:1px solid #60758c}
+.pg-map-bottom {justify-content:space-between;min-height:50px;padding-top:2px}
+.pg-map-info {gap:12px;font-size:12px;color:#c4d3e3}
+.pg-map-info b {color:#fff}
+.pg-map-info code {color:#82e6ed}
+.pg-map-nav {border:1px solid #303d4b;background:#161f29;border-radius:7px;overflow:hidden}
+.pg-map button {border:0;background:none;color:#adc0d4;width:32px;min-height:30px;padding:0;border-radius:0}
+.pg-map button:focus-visible {outline-offset:-2px}
+.pg-map-nav button:nth-child(3),.pg-map-nav button:last-child {border-left:1px solid #303d4b}
+@container (max-width:560px) {
+  .pg-map-key,.pg-map-bottom {padding-inline:10px;gap:10px}
+  .pg-map-key,.pg-map small,.pg-map-info,.pg-map-info code {font-size:11px}
+  .pg-map-key span {gap:4px}
+  .pg-map-info {gap:8px}
+  .pg-map-nav button {width:28px}
+  .pg-map-info + .pg-map-nav {display:none}
+  .pg-map-bottom {padding-bottom:8px;min-height:42px}
+  .pg-map-key {padding-top:7px;min-height:30px}
+}
+@container (max-width:365px) {
+  .pg-map-key {gap:6px}
+  .pg-map-key,.pg-map small {font-size:10px}
+  .pg-map-nav button {width:25px}
+  .pg-map-bottom {gap:5px}
+}

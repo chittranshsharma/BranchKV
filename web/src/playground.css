@@ -103,9 +103,6 @@
   .pg-header {gap:7px}
 }
 
-.pg-header .pg-cloud {display:grid;gap:0;line-height:1.35;padding-left:16px;border-left:1px solid #354252}
-.pg-cloud span {display:flex;align-items:center;gap:6px;font-weight:750}
-.pg-cloud small {color:#adbdce;font-size:11px}
 .pg-modes,.pg-tasks {grid-column:1/-1;display:grid;gap:7px}
 .pg-modes {grid-template-columns:1fr 1fr;background:#0b1118;border:1px solid var(--border);border-radius:9px;padding:3px;gap:3px}
 .pg-modes button {color:#adbdce;background:none;border-color:transparent;font-size:14px}
@@ -151,8 +148,6 @@
   main.playground[data-branch=true] {height:auto;min-height:690px;overflow:visible}
 }
 @media (max-width:920px), (max-height:610px) {
-  .pg-header .pg-cloud {padding-left:12px}
-  .pg-cloud small {font-size:10px}
   .pg-entry {grid-template-columns:minmax(0,1fr) auto}
   .pg-modes button {font-size:13px}
   .pg-tasks input {font-size:16px}
@@ -175,9 +170,6 @@
 }
 @media (max-width:470px) {
   .pg-header {gap:8px}
-  .pg-header .pg-cloud {padding-left:8px}
-  .pg-back svg {display:none}
-  .pg-cloud small {font-size:10px}
   .pg-fork-stats>div:nth-child(n) {padding-inline:5px}
   .pg-fork-stats dt {font-size:10px}
   .pg-fork-stats dd {font-size:12px}
@@ -186,7 +178,6 @@
   .pg-header .brand {font-size:14px}
   .pg-header .brand img {display:none}
   .pg-header {gap:5px;font-size:11px;padding-inline:8px}
-  .pg-header .pg-cloud {padding-left:6px}
   .pg-fork-stats dd {font-size:11px}
   .pg-fork-stats>div:nth-child(n) {padding-inline:3px}
 }

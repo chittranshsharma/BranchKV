@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Cloud, Copy, Cpu, GitFork, Layers3, MessageSquare, Play, Square, Shuffle, Trash2, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Check, CircleAlert, Cloud, Copy, Cpu, GitFork, Layers3, MessageSquare, Monitor, Play, Square, Shuffle, Trash2, Zap } from 'lucide-react'
+import CloudMonitor from './CloudMonitor'
+import {runCloud,type CloudUpdate} from './cloud'
 import PlaygroundMap from './PlaygroundMap'
 import { MAX_POSITIONS, MODEL_BYTES, type Fork, type Reply, type Request, type Provider, type Sample } from './browser-model'
 import { bytes } from './ui'
@@ -17,6 +19,12 @@ const pairs:{prompt:string,tasks:[string,string]}[]=[
   {prompt:'A tiny fox found a telescope in the forest. Continue the story in two sentences.',
     tasks:['Give it a surprising ending.','Give it a funny ending.']},
 ]
+const coding:{prompt:string,tasks:[string,string]}[]=[
+  {prompt:'Write a short function named square that takes a number and returns its square. Write code only.',
+    tasks:['Use Python.','Use JavaScript.']},
+  {prompt:'Write a function that reverses a string. Return only the code.',
+    tasks:['Use Python slicing.','Use a Python loop.']},
+]
 const labels=['A','B'] as const
 const empty:Sample={input:0,generated:0,bytes:0,text:'',elapsed:0,first:null}
 const emptyFork:Fork={shared:0,branches:[empty,empty],reused:false}
@@ -33,7 +41,7 @@ function Answer({sample,busy,phase,lane}:{sample:Sample,busy:boolean,phase:strin
   }
   const suffix=lane?' '+lane:''
   const placeholder=busy?'Waiting for the first token…':
-    phase==='End of response'||phase==='Token limit'?'No text returned. Try a different prompt.':
+    phase==='End of response'||phase==='Token limit'||phase==='Complete'?'No text returned. Try a different prompt.':
     phase==='Stopped'||phase==='Interrupted'?'No text received.':
     lane?'Answer '+lane+' will appear here.':'Generate to watch the response and cache grow together.'
   return <div className="pg-answer" data-lane={lane}>
@@ -48,17 +56,27 @@ function Answer({sample,busy,phase,lane}:{sample:Sample,busy:boolean,phase:strin
 }
 
 export default function Playground(){
-  const [branch,setBranch]=useState(()=>new URLSearchParams(location.search).get('fork')==='1')
+  const [cloud,setCloud]=useState(()=>new URLSearchParams(location.search).get('cloud')==='1')
+  const [localBranch,setBranch]=useState(()=>new URLSearchParams(location.search).get('fork')==='1')
+  const branch=localBranch||cloud
+  const [remote,setRemote]=useState(coding[0])
+  const [remoteLimit,setRemoteLimit]=useState(32)
+  const [cloudUpdate,setCloudUpdate]=useState<CloudUpdate>()
+  const job=useRef<AbortController|null>(null)
   const [single,setSingle]=useState(examples[0])
   const [context,setContext]=useState(pairs[0].prompt)
-  const [tasks,setTasks]=useState(pairs[0].tasks)
+  const [localTasks,setLocalTasks]=useState(pairs[0].tasks)
+  const tasks=cloud?remote.tasks:localTasks
+  const setTasks=(value:[string,string])=>cloud?setRemote(d=>({...d,tasks:value})):setLocalTasks(value)
   const [pair,setPair]=useState(0)
-  const prompt=branch?context:single
-  const setPrompt=branch?setContext:setSingle
+  const prompt=cloud?remote.prompt:branch?context:single
+  const setPrompt=(value:string)=>cloud?setRemote(d=>({...d,prompt:value})):branch?setContext(value):setSingle(value)
   const duplicate=branch&&!!tasks[0].trim()&&tasks[0].trim()===tasks[1].trim()
   const valid=!!prompt.trim()&&(!branch||(!duplicate&&tasks.every(t=>t.trim())))
   const [example,setExample]=useState(0)
-  const [limit,setLimit]=useState(64)
+  const [localLimit,setLocalLimit]=useState(64)
+  const limit=cloud?remoteLimit:localLimit
+  const setLimit=cloud?setRemoteLimit:setLocalLimit
   const [cpu,setCpu]=useState(false)
   const [run,setRun]=useState(0)
   const [sample,setSample]=useState(empty)
@@ -70,9 +88,11 @@ export default function Playground(){
   const [provider,setProvider]=useState<Provider>()
   const worker=useRef<Worker|null>(null)
   const editor=useRef<HTMLTextAreaElement>(null)
-  useEffect(()=>()=>worker.current?.terminate(),[])
+  useEffect(()=>()=>{worker.current?.terminate();job.current?.abort()},[])
 
   function release(){
+    job.current?.abort()
+    job.current=null
     worker.current?.terminate()
     worker.current=null
     setProvider(undefined)
@@ -80,11 +100,22 @@ export default function Playground(){
     setBusy(false)
   }
   function reset(){
+    setCloudUpdate(undefined)
     setError('')
     setSample(empty)
     setFork(emptyFork)
     setPhase('Ready')
     setRun(n=>n+1)
+  }
+  function changeEngine(next:boolean){
+    if(busy||cloud===next)return
+    release()
+    reset()
+    setCloud(next)
+    const url=new URL(location.href)
+    if(next)url.searchParams.set('cloud','1')
+    else url.searchParams.delete('cloud')
+    history.replaceState(history.state,'',url)
   }
   function changeMode(next:boolean){
     if(busy||next===branch)return
@@ -97,7 +128,9 @@ export default function Playground(){
   }
   function tryExample(){
     reset()
-    if(branch){
+    if(cloud){
+      setRemote(remote.prompt===coding[0].prompt?coding[1]:coding[0])
+    }else if(branch){
       const next=(pair+1)%pairs.length
       setPair(next)
       setContext(pairs[next].prompt)
@@ -119,6 +152,28 @@ export default function Playground(){
     if(busy||!valid)return
     reset()
     setBusy(true)
+    if(cloud){
+      const controller=new AbortController()
+      job.current=controller
+      setPhase('Joining GPU queue')
+      void runCloud(prompt,tasks,limit,controller.signal,data=>{
+        if(job.current!==controller)return
+        setCloudUpdate(data)
+        const {stage,texts,frame}=data
+        const answer=(id:string,i:number)=>{
+          const child=frame.branches.get(id)
+          return child?{...empty,input:child.length-child.generated,generated:child.generated,text:texts[i]}:empty
+        }
+        setFork({...emptyFork,branches:[answer('A',0),answer('B',1)]})
+        setPhase(({prefill:'Reading prompt',fork:'Sharing GPU pages',decode:'Generating answers',done:'Finishing'})[stage])
+      },message=>{if(job.current===controller)setPhase(message)}).then(()=>{
+        if(job.current!==controller)return
+        job.current=null
+        setPhase('Complete')
+        setBusy(false)
+      }).catch(err=>{if(job.current===controller)fail(err.message||'Cloud generation failed.')})
+      return
+    }
     setPhase('Starting worker')
     try{
       const engine=worker.current??new Worker(new URL('./inference.worker.ts',import.meta.url),{type:'module'})
@@ -152,36 +207,35 @@ export default function Playground(){
   const positions=sample.input+sample.generated
   const speed=sample.first!==null && sample.generated>1 && sample.elapsed>sample.first?
     ((sample.generated-1)*1000/(sample.elapsed-sample.first)).toFixed(1)+' tok/s':'—'
-  return <main className="playground" data-branch={branch}>
+  return <main className="playground" data-branch={branch} data-cloud={cloud}>
     <header className="pg-header">
       <a className="brand" href="./"><img src={import.meta.env.BASE_URL+'mark.svg'} alt="" width="26" height="26"/>BranchKV</a>
-      <span className="pg-title">Browser playground</span>
-      <a className="pg-back" href="?trace=cuda"><ArrowLeft/>GPU replay</a>
-      <a className="pg-cloud" href="https://huggingface.co/spaces/chittussy/BranchKV" target="_blank" rel="noreferrer"
-        aria-label="Qwen CUDA" aria-describedby="cloud-note">
-        <span><Cloud/>Qwen CUDA<ArrowUpRight/></span>
-        <small id="cloud-note">Prompts there go to Hugging Face</small>
-      </a>
+      <span className="pg-title">Playground</span>
+      <div className="pg-modes pg-engines" role="group" aria-label="Inference engine">
+        <button disabled={busy} aria-pressed={!cloud} onClick={()=>changeEngine(false)}><Monitor/>Browser</button>
+        <button disabled={busy} aria-pressed={cloud} onClick={()=>changeEngine(true)}><Cloud/>Cloud GPU</button>
+      </div>
+      <a className="pg-back" href="?trace=cuda" aria-label="GPU replay"><ArrowLeft/>GPU replay</a>
       <a className="pg-repo" href="https://github.com/chittranshsharma/BranchKV" aria-label="View source on GitHub">GitHub <ArrowUpRight/></a>
     </header>
     <div className="pg-workspace">
       <form className="pg-entry" onSubmit={start} onKeyDown={e=>{
         if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();e.currentTarget.requestSubmit()}
       }}>
-        <div className="pg-modes" role="group" aria-label="Generation mode">
+        {!cloud&&<div className="pg-modes" role="group" aria-label="Generation mode">
           <button type="button" disabled={busy} aria-pressed={!branch} onClick={()=>changeMode(false)}><MessageSquare/>Single</button>
           <button type="button" disabled={busy} aria-pressed={branch} onClick={()=>changeMode(true)}><GitFork/>Branch</button>
-        </div>
+        </div>}
         <div className="pg-row">
           <label htmlFor="prompt">{branch?'Shared prompt':'Your prompt'}</label>
           <button type="button" disabled={busy} className="pg-link" onClick={tryExample}><Shuffle/>Try example</button>
         </div>
-        <textarea id="prompt" ref={editor} value={prompt} disabled={busy} maxLength={2400} rows={5}
+        <textarea id="prompt" ref={editor} value={prompt} disabled={busy} maxLength={cloud?4096:2400} rows={5}
           placeholder={branch?'Give both tasks the same context…':'Ask a question or start a story…'}
           onChange={e=>{if(phase!=='Ready')reset();setPrompt(e.target.value)}}/>
         {branch&&<div className="pg-tasks">
           {labels.map((lane,i)=><label key={lane} data-lane={lane}>Task {lane}
-            <input value={tasks[i]} disabled={busy} maxLength={1200} placeholder="Add a task…" onChange={e=>{
+            <input value={tasks[i]} disabled={busy} maxLength={cloud?512:1200} placeholder="Add a task…" onChange={e=>{
               if(phase!=='Ready')reset()
               const next:[string,string]=[...tasks]
               next[i]=e.target.value
@@ -191,18 +245,20 @@ export default function Playground(){
         </div>}
         <div className="pg-options">
           <label>Max output<select value={limit} disabled={busy} onChange={e=>setLimit(Number(e.target.value))}>
-            {[16,32,64,128].map(n=><option key={n} value={n}>{n} tokens</option>)}
+            {(cloud?[16,32,64]:[16,32,64,128]).map(n=><option key={n} value={n}>{n} tokens</option>)}
           </select></label>
-          <label>Compute<select value={cpu?'cpu':'auto'} disabled={busy} onChange={e=>{release();reset();setCpu(e.target.value==='cpu')}}>
+          {!cloud&&<label>Compute<select value={cpu?'cpu':'auto'} disabled={busy} onChange={e=>{release();reset();setCpu(e.target.value==='cpu')}}>
             <option value="auto">Auto · WebGPU</option><option value="cpu">CPU · WASM</option>
-          </select></label>
+          </select></label>}
         </div>
         {busy?<button type="button" key="stop" className="pg-stop" onClick={()=>{release();setPhase('Stopped')}}><Square/>Stop</button>:
-        <button type="submit" key="go" className="primary" disabled={!valid}><Play/>{error?'Retry':'Generate'}</button>}
+        <button type="submit" key="go" className="primary" disabled={!valid}><Play/>{error?'Retry':cloud?'Fork and generate':'Generate'}</button>}
         <div className="pg-note" aria-live="polite">
           {duplicate?'Use a different task for each branch.':error?<span role="alert"><CircleAlert/>{error}</span>:busy?<><span>{phase}{fraction!==undefined?' · '+Math.floor(fraction*100)+'%':''}</span>
             {fraction!==undefined&&<progress aria-label="Model download" max={1} value={fraction}/>}</>:
+          cloud?'Free ZeroGPU · Queue and daily limits apply.':
           provider?'Model in memory · Prompts stay on this device.':'Prompts stay on this device · First run loads ~214 MB including the '+Math.round(MODEL_BYTES/1e6)+' MB model.'}
+          {cloud&&<small>Cloud prompts go to Hugging Face. Avoid sensitive text.</small>}
         </div>
       </form>
       <section className="pg-output" aria-label="Model response">
@@ -214,9 +270,9 @@ export default function Playground(){
         </div>
         {branch?labels.map((lane,i)=><Answer key={run+lane} lane={lane} sample={fork.branches[i]} busy={busy} phase={phase}/>):
           <Answer key={run} sample={sample} busy={busy} phase={phase}/>}
-        <small className="pg-warning">Small language model · Answers can be inaccurate.</small>
+        <small className="pg-warning">{cloud?'Check generated code before using it.':'Small language model · Answers can be inaccurate.'}</small>
       </section>
-      <section className="pg-monitor" aria-label="Live inference">
+      {cloud?<CloudMonitor update={cloudUpdate}/>:<section className="pg-monitor" aria-label="Live inference">
         <div className="pg-row pg-heading">
           <h1><Layers3/>Live KV cache</h1>
           <a href="https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct" target="_blank" rel="noreferrer">SmolLM2 · 135M · Q4<ArrowUpRight/></a>
@@ -243,7 +299,7 @@ export default function Playground(){
             <span>30 layers · {positions} / {MAX_POSITIONS} positions</span>}
           <span>{!branch&&('Tensor payload · '+(busy?'Updating':'Last state')+' · ')}<a href="https://github.com/chittranshsharma/BranchKV/blob/main/docs/viewer.md#browser-playground" target="_blank" rel="noreferrer">How it works</a></span>
         </div>
-      </section>
+      </section>}
     </div>
   </main>
 }

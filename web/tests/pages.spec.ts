@@ -51,7 +51,7 @@ test('branch link, keyboard controls, validation and mode switching on mobile',a
   await page.setViewportSize({width:390,height:844})
   await page.goto('./?play=1&fork=1&2d=1')
   await expect(button(page,'Branch')).toHaveAttribute('aria-pressed','true')
-  await expect(page.getByRole('link',{name:'Qwen CUDA'})).toHaveAttribute('href','https://huggingface.co/spaces/chittussy/BranchKV')
+  await expect(button(page,'Browser')).toHaveAttribute('aria-pressed','true')
   await expect(page.getByLabel('2D KV cache',{exact:true})).toHaveAttribute('data-shared','0')
   await page.locator('.pg-map-stage').press('b')
   await expect(page.getByRole('status')).toContainText('B')
@@ -68,6 +68,32 @@ test('branch link, keyboard controls, validation and mode switching on mobile',a
   await expect(page.getByLabel('Shared prompt')).toHaveValue('')
   await expect(page.getByLabel('Task B')).toHaveValue('')
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBeTruthy()
+})
+
+test('cloud choice stays in the playground and keeps browser inputs private',async ({page,context})=>{
+  let submissions=0
+  await context.route('https://chittussy-branchkv.hf.space/**',async route=>{
+    expect(route.request().url()).toContain('/queue/join')
+    expect(route.request().postDataJSON().data).toEqual(['New task','Use Python.','Use JavaScript.','32'])
+    submissions++
+    await route.fulfill({status:429,body:'',headers:{'access-control-allow-origin':'*'}})
+  })
+  await page.goto('./?play=1')
+  await page.getByLabel('Your prompt').fill('Private draft')
+  await button(page,'Cloud GPU').click()
+  await expect(page).toHaveURL(/cloud=1/)
+  await expect(page.getByLabel('Shared prompt')).not.toHaveValue('Private draft')
+  await expect(page.locator('.pg-note')).toContainText('Hugging Face')
+  await page.getByLabel('Shared prompt').fill('New task')
+  expect(submissions).toBe(0)
+  await button(page,'Fork and generate').click()
+  await expect(page.getByRole('alert')).toContainText('quota')
+  expect(submissions).toBe(1)
+  expect(context.pages()).toHaveLength(1)
+  await button(page,'Browser').click()
+  await expect(page.getByLabel('Your prompt')).toHaveValue('Private draft')
+  await button(page,'Cloud GPU').click()
+  await expect(page.getByLabel('Shared prompt')).toHaveValue('New task')
 })
 
 if(process.env.BRANCHKV_BROWSER_MODEL==='1'){

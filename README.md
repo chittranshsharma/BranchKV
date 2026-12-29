@@ -5,7 +5,7 @@
 </p>
 <p align="center">
   <a href="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml"><img alt="CPU checks" src="https://github.com/chittranshsharma/BranchKV/actions/workflows/cpu.yml/badge.svg?branch=main"></a>
-  &nbsp; <strong><a href="https://huggingface.co/spaces/chittussy/BranchKV">▶ Live Qwen CUDA</a></strong>
+  &nbsp; <strong><a href="https://chittranshsharma.github.io/BranchKV/?play=1&amp;cloud=1">▶ Live Qwen CUDA</a></strong>
   &nbsp; · &nbsp; <a href="https://chittranshsharma.github.io/BranchKV/?play=1&amp;fork=1">Browser fork</a>
   &nbsp; · &nbsp; <a href="https://chittranshsharma.github.io/BranchKV/">RTX 3060 replay</a>
   &nbsp; · &nbsp; <a href="#run-live-inference">Local Qwen</a>
@@ -14,15 +14,24 @@
   &nbsp; · &nbsp; <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
-## Try the CUDA engine online
+## One playground, two engines
 
-**[Open BranchKV on Hugging Face](https://huggingface.co/spaces/chittussy/BranchKV)** and press **Fork and generate**. Try a common coding problem with “Use Python” on A and “Use JavaScript” on B. Click **g0** in any page table. The same slot lights up in the root and both children. Each full page stores 16 positions. A partial prefix page is copied before either child writes to it.
+Switch between **Browser** and **Cloud GPU** at the top of the playground. Each mode keeps its own draft. Switching clears the result and never submits text.
 
-[![Live Qwen CUDA demo with two answers, shared GPU pages and per-branch page tables](artifacts/ui/space.png)](https://huggingface.co/spaces/chittussy/BranchKV)
+| Mode | Inference | What the map shows |
+| --- | --- | --- |
+| [Cloud GPU](https://chittranshsharma.github.io/BranchKV/?play=1&cloud=1) | Qwen2.5-Coder on Hugging Face ZeroGPU | Physical page ownership and private writes |
+| [Browser](https://chittranshsharma.github.io/BranchKV/?play=1&fork=1) | SmolLM2 on your device | Shared prefill and logical token positions |
 
-This runs Qwen2.5-Coder-1.5B-Instruct with the [BranchKV allocator](branchkv/engine.py) and [Triton decode kernel](branchkv/kernel.py). Each request has its own pool. **Avoided duplication** compares the KV payload of three independent histories with the unique stored payload, including the retained root. The reserved pool stays fixed.
+### Try the CUDA engine online
 
-Prompts go to Hugging Face. Use non-sensitive examples. The [free ZeroGPU service](https://huggingface.co/docs/hub/spaces-zerogpu) has queues and daily limits. The demo allows two branches and up to 64 tokens each. For checkpoints, eviction and eight-way runs, use the [local engine](#run-live-inference). [Deployment and tests](docs/setup.md#zerogpu-space)
+**[Choose Cloud GPU in the playground](https://chittranshsharma.github.io/BranchKV/?play=1&cloud=1)** and press **Fork and generate**. Try a common coding problem with “Use Python” on A and “Use JavaScript” on B. Click **g0** in any page table. The same slot lights up in the root and both children. Each full page stores 16 positions. A partial prefix page is copied before either child writes to it.
+
+[![Playground tested against the same Qwen service on a local RTX 3060. The selected page is shared by all three histories.](artifacts/ui/cloud.png)](https://chittranshsharma.github.io/BranchKV/?play=1&cloud=1)
+
+This runs Qwen2.5-Coder-1.5B-Instruct with the [BranchKV allocator](branchkv/engine.py) and [Triton decode kernel](branchkv/kernel.py). Each request has its own pool. **Duplication avoided** compares the KV payload of three independent histories with the unique stored payload, including the retained root. The reserved pool stays fixed.
+
+Pressing **Fork and generate** sends the shared prompt and both tasks to Hugging Face. Use non-sensitive examples. The [free ZeroGPU service](https://huggingface.co/docs/hub/spaces-zerogpu) has queues and daily limits. The demo allows two branches and up to 64 tokens each. For checkpoints, eviction and eight-way runs, use the [local engine](#run-live-inference). [Deployment and tests](docs/setup.md#zerogpu-space)
 
 ## Browser playground
 
@@ -32,7 +41,7 @@ Prompts go to Hugging Face. Use non-sensitive examples. The [free ZeroGPU servic
 
 **[Run a prompt in 3D](https://chittranshsharma.github.io/BranchKV/?play=1)** · No installation, API key or sign-in. Type a prompt and press **Generate**. Cyan tiles show the formatted input. Purple tiles fill as the model writes each answer token to its cache. Drag to rotate, scroll to zoom or select a tile to inspect its layer and token range.
 
-The playground runs [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) on your device with WebGPU or WebAssembly. The first run loads roughly **214 MB** including the runtime. The browser can cache the model. Prompts and answers stay in the tab. Small models can make mistakes.
+Browser mode runs [SmolLM2-135M-Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct) on your device with WebGPU or WebAssembly. The first run loads roughly **214 MB** including the runtime. The browser can cache the model. Prompts and answers stay in the tab. Small models can make mistakes.
 
 [How the browser measurements work](docs/viewer.md#browser-playground)
 

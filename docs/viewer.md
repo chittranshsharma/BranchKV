@@ -1,14 +1,22 @@
 # Using the inspector
 
+## Cloud GPU in the playground
+
+Select [Cloud GPU](https://chittranshsharma.github.io/BranchKV/?play=1&cloud=1) in the header. Set a shared prompt, two tasks and a per-branch limit. **Fork and generate** submits the cloud draft to the [Qwen service](https://huggingface.co/spaces/chittussy/BranchKV). The [queue client](../web/src/cloud.ts) sends no account credentials. It streams the text and full page snapshots into the same tab. Each run has its own session. **Stop** disconnects the stream and requests cancellation. The server may take time to release the job.
+
+Select a page in the map or a page ID in any row to see every owner. Cyan pages are shared. The blue root keeps its partial tail while A and B write private pages. The duplication figure compares independent and unique payloads, including the root. It does not measure changes in reserved VRAM.
+
+Free capacity depends on the queue and the visitor's anonymous quota. If unavailable, switch to Browser. Switching ends the previous view and preserves separate drafts in memory. Neither draft is included in the URL.
+
 ## Browser playground
 
 Choose [Branch](https://chittranshsharma.github.io/BranchKV/?play=1&fork=1) for two continuations. The worker tokenizes each complete turn, finds the longest matching token prefix and prefills it once. The shared count includes chat formatting and any common beginning of the tasks. Each first suffix pass borrows the same 60 key and value tensors. Once both have consumed them, the worker releases the root and alternates generation until each branch stops.
 
-The fork diagram shows **logical positions**. Cyan is the common prefix, violet is A and amber is B. Each tail includes its private input and answer. Each reported dense payload includes its prefix. This mode saves a repeated prefill. Persistent page sharing is available in [Qwen CUDA](https://huggingface.co/spaces/chittussy/BranchKV), a separate service that receives the text you enter there.
+The fork diagram shows **logical positions**. Cyan is the common prefix, violet is A and amber is B. Each tail includes its private input and answer. Each reported dense payload includes its prefix. This mode saves a repeated prefill. Persistent page sharing is available in [Cloud GPU mode](#cloud-gpu-in-the-playground).
 
 Open [the playground](https://chittranshsharma.github.io/BranchKV/?play=1), edit the example and select **Generate** or press Ctrl/⌘ + Enter. Each run starts a new history. Stop terminates the model worker. Clear removes the visible prompt, output and map. The engine can reuse loaded weights between completed runs. Drag to rotate, use the wheel to zoom and select a tile for its layer and range. Focus the board and use arrow keys for keyboard inspection. Escape clears selection.
 
-The [worker](../web/src/inference.worker.ts) requests the pinned [SmolLM2-135M-Instruct Q4 model and tokenizer](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac) from Hugging Face only after generation is requested. It verifies file sizes and SHA-256 digests and uses browser Cache Storage when available. Model assets are distributed separately under the model's Apache 2.0 license. The site sends neither prompts nor completions to an inference service. First use can take several minutes. If the model fails to download, check network access to Hugging Face, then retry.
+The [worker](../web/src/inference.worker.ts) requests the pinned [SmolLM2-135M-Instruct Q4 model and tokenizer](https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct/tree/12fd25f77366fa6b3b4b768ec3050bf629380bac) from Hugging Face only after generation is requested. It verifies file sizes and SHA-256 digests and uses browser Cache Storage when available. Model assets are distributed separately under the model's Apache 2.0 license. Browser mode sends neither prompts nor completions to an inference service. First use can take several minutes. If the model fails to download, check network access to Hugging Face, then retry.
 
 **Auto** attempts WebGPU with GPU-resident KV outputs and falls back to CPU WebAssembly during initialization. Select **CPU** manually if the device runs out of GPU memory during generation. Graphics acceleration and inference are independent. The [2D view](https://chittranshsharma.github.io/BranchKV/?play=1&2d=1) works without WebGL2. A device must still have enough memory for the model, runtime and temporary buffers.
 
